@@ -61,6 +61,9 @@ ol li,ul.lista li{margin:0 0 12px;font-size:15px;line-height:1.5}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px}
 .ver{font-size:14px;padding:2px 10px;margin:2px 0 0}
 .trozo{font-weight:600}
+.ver+.ver{margin-left:6px}
+#lector{margin:8px 0 0;padding-left:20px}#lector li{margin:0 0 6px;font-size:15px}
+.enlaces a{display:inline-block;margin:0 16px 4px 0;color:inherit}
 ::highlight(redaccion){background-color:#ffe08a;color:#1a1a1a}
 </style>
 </head>
@@ -86,14 +89,18 @@ ol li,ul.lista li{margin:0 0 12px;font-size:15px;line-height:1.5}
   <aside class="caja" id="panel" aria-label="Resultado" tabindex="-1">
     <div id="antes"><div class="fila"><h2>Tu editor</h2></div><p class="aviso" style="margin:8px 0 0">Pega la nota y toca «Revisar». Te digo qué corregir y por dónde empezar.</p></div>
     <div id="despues" hidden>
-      <div class="fila" style="padding-bottom:10px"><h2>Tu editor</h2><span class="sello" id="s-total"></span></div>
+      <div class="fila" style="padding-bottom:10px"><h2>Tu editor</h2><span class="sello" id="s-total" tabindex="-1"></span></div>
       <div class="chips"><span class="sello" id="s-fuentes"></span><span class="sello" id="s-datos"></span><span class="sello" id="s-titulo"></span></div>
       <div class="punto" id="caja-primero"><h3>Corrige primero</h3><ol id="primero"></ol></div>
+      <div class="punto" id="caja-lector"><h3>Lo que va a buscar el lector</h3><p class="cita">No lo vi en tu nota. Si lo tienes, ponlo.</p><ul id="lector"></ul></div>
       <div class="punto" id="caja-estilo"><h3>Mejora la redacción</h3><ul class="lista" id="estilo"></ul></div>
       <div class="punto"><h3>Contéstame</h3><div id="preguntas"></div>
         <label for="valor" style="margin-top:14px;font-weight:400">¿Qué trae tu nota que no esté ya en Google?</label>
         <textarea id="valor" rows="2" placeholder="Una ley, una cifra, una entrevista…"></textarea></div>
       <div class="punto" id="caja-fuentes"><h3>Fuentes que encontré</h3><p id="d-fuentes"></p><p class="cita">Si un nombre no es una fuente, no cuenta.</p></div>
+      <div class="punto"><h3>Antes de entregarla</h3><ul class="lista" id="entrega"></ul><div id="final"></div>
+        <p class="enlaces"><a id="b-rm" target="_blank" rel="noopener noreferrer">Buscar si ya la publicamos</a><a id="b-otros" target="_blank" rel="noopener noreferrer">Ver qué tienen los demás</a></p>
+        <p class="cita">Se abre Google con palabras de tu título. El texto no sale de esta página.</p></div>
       <button type="button" id="copiar-resultado" style="width:100%">Copiar resultado para Edwin</button>
       <p class="aviso" id="aviso2" aria-live="polite" aria-atomic="true" style="margin:8px 0 0"></p>
     </div>
@@ -247,7 +254,7 @@ function revisar(titulo, h) {
   const [nom, webs] = fuentes(bl, h), cif = bl.filter(([k]) => k !== 'h' && k !== 'fuentes').flatMap(([, t]) => cifras(t)), vistos = yaVistos(parrafos);
   const vacio = t => !(cifras(t).length || hay(LETRAS, t, 'i') || hay(FECHA, t, 'i') || /[«“"]/.test(t) || frases(t).some(f => nombres(f, true, vistos).some(n => !PAIS.has(norm(n)))));
   const vacios = prosa.filter(vacio), pv = prosa.length ? vacios.length / prosa.length : 1;
-  return {fuentes: nom, webs, cifras: cif, vacios, prosa: prosa.length, titulo: revisaTitulo(titulo, entrada), entrada,
+  return {vacio, fuentes: nom, webs, cifras: cif, vacios, prosa: prosa.length, titulo: revisaTitulo(titulo, entrada), entrada,
     estados: {Fuentes: nom.length >= MIN_FUENTES ? VERDE : nom.length ? AMARILLO : ROJO,
               Datos: pv >= VACIOS_ROJO || !prosa.length ? ROJO : pv >= VACIOS_AMARILLO || !cif.length ? AMARILLO : VERDE},
     tope: Math.max(0, Math.ceil(VACIOS_AMARILLO * prosa.length) - 1)};      // marcados que se permiten sin bajar de verde
@@ -293,7 +300,115 @@ function redaccion(titulo, h, u) {
   if (L < 79 || L > 100) r.push({id: 'largo', nombre: `título de ${L} caracteres`, n: 1, dice: `El título tiene ${L} caracteres. La meta es de 85 a 100.` + (L < 79 ? ' Súmale el dato o la consecuencia.' : '')});
   return r;
 }
-return {bloques, revisar, redaccion, busca, FRASES, limpio, MIN_FUENTES};
+// ---------- Revisión a fondo: lo que un editor corrige con la nota al lado. ----------
+// Cada punto: {id, grupo, nombre, dice, n, ver}. grupo: 'error' (baja el resultado), 'lector', 'estilo' o 'entrega'. ver: trozos de la nota que hay que mirar.
+const DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'], MES = MESES.split('|');
+const MEDIOS = new Set(`listindiario.com diariolibre.com elnuevodiario.com.do hoy.com.do acento.com.do eldia.com.do n.com.do cdn.com.do noticiassin.com eldinero.com.do elcaribe.com.do remolacha.net
+z101digital.com telenoticias.com.do teleantillas.com.do proceso.com.do 7dias.com.do almomento.net ensegundos.do somospueblo.com diariosalud.do robertocavada.com elpregonerord.com deultimominuto.net
+rnn.com.do colorvision.com.do antena7.com.do elnacional.com.do dominicantoday.com`.split(/\s+/));
+const REMITE = `${B}(?:la entidad|el organismo|la institución|la empresa|la compañía|el (?:informe|documento|estudio|reporte|comunicado|decreto|boletín)|la (?:ley|resolución|encuesta|investigación|cuenta|plataforma)|${VERBOS})${B}`;
+const VAGA_T = `${B}(?:recientemente|próximamente|hace (?:poco|unos días|unas semanas)|en los (?:últimos|próximos) (?:días|meses)|en las (?:últimas|próximas) semanas)${B}`;
+const GRANDE = `${B}(?:sin precedentes|un[oa] de l[oa]s (?:\\p{L}+ ){0,3}más \\p{L}+)`;
+const ADORNO = `${B}(?:radiografía|termómetro|hoja de ruta|punta del iceberg|en el corazón de|se erige|un nuevo capítulo|a la vanguardia|lo que refleja|ponen? de manifiesto|marca un hito|(?:ante|frente a|en) este (?:panorama|escenario|contexto))${B}|${B}más allá de (?:los|las|la|el|su|sus) [^.,;]{3,60},`;
+const RASTRO = /cambiar el tamaño de fuente|tamaño: medio|texto base|(?:material|información) proporcionad[oa]|título sugerido|meta ?descripción|palabra clave (?:principal|objetivo)|lorem ipsum|(?:claro, )?aquí tienes|\*\*[^*]+\*\*|^#{2,4} \p{L}|\[(?:insertar|completar|link|enlace|foto)[^\]]*\]|oaicite|contentReference|turn\d+search/imu;
+const SIGLAS = new Set(`ABC ACH AFP AILA ANSES API ASEAN BBC BCRD BHD BID BMW CBS CDN CEO CES CIA CNBC CNN COE COVID DGII DNI DVD EEUU EFE ESPN ETA FAA FBI FIFA FMI FOTO FTC GLP GPS GTA HBO HTTPS IBM IDAC IEET IKEA IMAX INDOTEL INTEC INTRANT ITBIS IVA JCE JFK JPEG KFC LATAM LED LEGO LIDOM LVMH MAP MGM MICM MINERD MIREX MLB MOREE MSC MVP NASA NBA NBC NFL NOW NYPD OEA OLED OMS OMSA ONU OPS PDF PIB PIN PLD PNG POP PRM RAM RED RNC SARS SEC SHEIN SIN SMS SUNY SUV TIC TSS UASD UCI UEFA UNESCO UNICEF UNTIL UPS URL USA USB USD USGS UTC VAR VIP WAPA WBC WHOOP WIFI XXI ÚLTIMO`.split(' '));
+const LOCAL = `dominican|${B}RD${B}|RD\\$|Santo Domingo|Santiago|Punta Cana|Quisqueya|LIDOM|${B}COE${B}|DGII|Abinader|Distrito Nacional|Cibao|\\.gob\\.do`;
+const NUMLET = {dos: 2, tres: 3, cuatro: 4, cinco: 5, seis: 6, siete: 7, ocho: 8, nueve: 9, diez: 10, once: 11, doce: 12, quince: 15, veinte: 20, treinta: 30, cien: 100};
+const ESCALA = {mil: 1e3, millón: 1e6, millones: 1e6, 'mil millones': 1e9, billón: 1e12, billones: 1e12}, ESC = '(\\s+(?:mil millones|millones|millón|billones|billón|mil)' + B + ')?';
+const valor = (x, e) => parseFloat(x.replace(/[^\d.,]/g, '').replace(/[.,]+$/, '').replace(/,(?=\d{3})/g, '')) * (ESCALA[(e || '').trim()] || 1);
+const raiz4 = t => new Set((norm(t).match(/[a-z0-9]{4,}/g) || []).filter(w => !COLA_RAIZ.has(w)).map(w => w.slice(0, 6)));
+const simple = s => norm(s).replace(/(.)\1/g, '$1');
+
+// Fechas con día y mes. Sin año escrito, se toma el que queda más cerca de hoy.
+function fechas(t, hoy) {
+  return [...t.matchAll(re(`(?:(${DIAS.join('|')})\\s+)?(?<!\\d)(\\d{1,2})\\s+de\\s+(${MESES})(?:\\s+(?:de|del)\\s+(\\d{4}))?`, 'gi'))].flatMap(m => {
+    const mes = MES.indexOf(m[3].toLowerCase()), anios = m[4] ? [+m[4]] : [-1, 0, 1].map(k => hoy.getUTCFullYear() + k);
+    const op = anios.map(y => new Date(Date.UTC(y, mes, +m[2]))).filter(x => x.getUTCDate() === +m[2]).sort((a, b) => Math.abs(a - hoy) - Math.abs(b - hoy));
+    return op.length ? [{txt: m[0], dia: (m[1] || '').toLowerCase(), f: op[0]}] : [];
+  });
+}
+// Qué suele buscar el lector según el tipo de nota, y cómo se reconoce que la nota ya lo dice.
+const PLATA = 'RD\\$|US\\$|gratis|gratuit|sin costo';
+const LECTOR = [
+  ['(?:renov|requisit|marbete|pasaporte|cédula|licencia|visa|trámite)', [['cuánto cuesta', PLATA], ['hasta cuándo hay plazo', FECHA], ['dónde se hace', 'en línea|página|portal|oficina|sede|sucursal|estafeta|aplicación'], ['qué hay que llevar', 'requisit|documento|copia|formulario|cédula']]],
+  ['(?:becas?|subsidio|bono|inscrip|convocatoria|solicitar)', [['quiénes pueden pedirlo', 'requisit|quienes|personas|estudiantes|hogares|podrán|beneficiari'], ['hasta cuándo hay plazo', FECHA], ['dónde se pide', 'en línea|página|portal|oficina|sede|aplicación']]],
+  ['(?:conciertos?|festival|feria|desfile|gala|cantan?)' + B, [['qué día es', FECHA], ['a qué hora', HORA], ['dónde es', 'estadio|teatro|palacio|anfiteatro|plaza|hotel|parque|arena|coliseo|centro'], ['cuánto cuesta la entrada', PLATA]]],
+  ['(?:partidos?|vs\\.?|semifinal|calendario|a qué hora juega)' + B, [['qué día es', FECHA], ['a qué hora', HORA], ['dónde se puede ver', 'transmi|canal|en vivo|streaming|señal']]],
+  ['(?:iphone|apple|whatsapp|instagram|android|samsung|galaxy|gemini|chatgpt|google|gmail|tiktok|app)' + B, [['si ya funciona en República Dominicana', LOCAL], ['desde cuándo', FECHA], ['en qué modelos o versiones', 'modelo|versi|compatible|iOS|Android']]],
+  ['(?:señales|síntomas?|proteger|cuidar|beneficios|saludable|nutritiv)', [['quién lo recomienda', 'doctor|médic|veterinari|nutricionist|especialista|universidad|ministerio|organización|academia|asociación']]],
+  ['(?:muere|murió|quién (?:es|era|fue))' + B, [['qué edad tiene o tenía', '\\d{1,3} años'], ['de dónde es', 'naci(?:ó|do|da)|dominican|origen|oriund|puertorriqueñ|estadounidense|venezolan|colombian|mexican|argentin|español']]],
+];
+
+function hondo(titulo, h, u, hoy = new Date()) {
+  const bl = bloques(h), cuerpo = bl.filter(([k]) => k === 'p' || k === 'li').map(([, t]) => t), todo = bl.map(([, t]) => t).join('\n'), r = [], vac = new Set(u.vacios);
+  const pp = bl.filter(([k]) => k === 'p').map(([, t]) => t), prosa = pp.filter(t => palabras(t).length >= 20), F = cuerpo.flatMap(frases), con = cuerpo.concat(titulo);
+  const pon = (grupo, id, nombre, ver, dice) => { ver = [...new Set(ver)]; if (ver.length) r.push({grupo, id, nombre, n: ver.length, ver, dice: typeof dice === 'function' ? dice(ver) : dice}); };
+  const cita = (v, k = 3) => v.slice(0, k).map(x => `«${x}»`).join(', ') + (v.length > k ? ` y ${v.length - k} más` : '');
+  const saca = (p, f = 'gi') => F.flatMap(t => [...t.matchAll(re(p, f))].map(m => m[0]));
+
+  // ---- errores
+  for (const t of con) for (const x of fechas(t, hoy)) if (x.dia && ![x.f.getUTCFullYear(), hoy.getUTCFullYear(), ...(t.match(/\b(?:19|20)\d\d\b/g) || []).map(Number)].some(y => DIAS[new Date(Date.UTC(y, x.f.getUTCMonth(), x.f.getUTCDate())).getUTCDay()] === x.dia))
+    pon('error', 'dia', 'día que no corresponde', [x.txt], `«${x.txt}»: en ${x.f.getUTCFullYear()} cae ${DIAS[x.f.getUTCDay()]}. Corrige el día o la fecha. Si es de otro año, escríbelo.`);
+  const num = t => (t.match(/\d[\d.,]*/g) || []).map(x => x.replace(/[.,]+$/, '').replace(/,(?=\d{3})/g, '')), en = num(todo).concat((todo.toLowerCase().match(/\p{L}+/gu) || []).filter(w => NUMLET[w]).map(w => String(NUMLET[w])));
+  const miles = todo.match(/\d+(?= mil\b)/g) || [];
+  pon('error', 'ciftit', 'cifra del título que no está en el texto', (titulo.match(/(?:RD\$|US\$)?\d[\d.,]*(?:\s?%)?/g) || []).map(x => x.replace(/[.,]+$/, '')).filter(x => { const [v] = num(x); return !/^(?:19|20)\d\d$/.test(v) && (/[$%]/.test(x) || +v > 10) && !en.some(y => y === v || y.startsWith(v + '.')) && !miles.includes(String(v / 1000)); }),
+    v => `El título dice ${cita(v)} y el texto no lo trae. Ponlo en el primer párrafo o cambia el título.`);
+  const cuentas = [];
+  for (const t of F) {
+    for (const m of t.matchAll(re(`(RD\\$|US\\$|€)\\s?(\\d[\\d.,]*)${ESC}[^.;%$€]{0,60}?(\\d[\\d.,]*)\\s?%[^.;%$€]{0,40}?${B}(?:frente a|contra|comparad[oa]s? con|en comparación con|respecto a|más que|menos que)${B}(?:(?!${B}y${B})[^.;%$€]){0,30}?\\1\\s?(\\d[\\d.,]*)${ESC}`, 'g'))) {
+      const a = valor(m[2], m[3]), b = valor(m[5], m[6]), p = valor(m[4]), x = Math.abs(a / b - 1) * 100;
+      if (a && b && Math.abs(x - p) > Math.max(.6, p * .03)) cuentas.push([m[0], `De ${m[1]}${m[5]}${m[6] || ''} a ${m[1]}${m[2]}${m[3] || ''} hay ${x.toFixed(1)} %, y la nota dice ${m[4]} %. Haz la cuenta otra vez.`]);
+    }
+    for (const m of t.matchAll(re(`US\\$\\s?(\\d[\\d.,]*)${ESC}[\\s,(]{0,3}(?:(?:o |es decir,? )?(?:unos|equivalentes? a|cerca de|alrededor de|aproximadamente) )?RD\\$\\s?(\\d[\\d.,]*)${ESC}`, 'g'))) {
+      const c = valor(m[3], m[4]) / valor(m[1], m[2]);
+      if (c < 55 || c > 70) cuentas.push([m[0], `«${m[0]}»: así el dólar sale a RD$${c.toFixed(2)}. Revisa la conversión.`]);
+    }
+  }
+  for (const [v, d] of cuentas) pon('error', 'cuenta', 'cuenta que no da', [v], d);
+  const tok = new Set(cuerpo.flatMap(t => [...t.matchAll(re(`(?<=[\\p{L},]\\s)[A-ZÁÉÍÓÚÑ]\\p{Ll}{4,}${B}`, 'g'))].map(m => m[0]))), T2 = [...tok];
+  for (let i = 0; i < T2.length; i++) for (let j = 0; j < i; j++) if (simple(T2[i]) === simple(T2[j])) pon('error', 'dosformas', 'nombre escrito de dos formas', [T2[j], T2[i]], `Escribiste «${T2[j]}» y también «${T2[i]}». Comprueba cuál es y déjalo igual en toda la nota.`);
+  pon('error', 'miles', 'cifra con formato de otro país', con.flatMap(t => [...t.matchAll(/(?<![\d.,])[1-9]\d{0,2}(?:\.\d{3})+(?![\d.,]*\d)|(?<![\d.,])\d+,\d{1,2}(?![\d.,]*\d)(?=\s*(?:%|mill|mil |billon|puntos|°))/g)].filter(m => !/(?:versión|actualización|parche|ley|iOS|\bv)\s*$/i.test(t.slice(0, m.index))).map(m => m[0])),
+    v => `${cita(v)}. Aquí los miles van con coma y los decimales con punto: 74,000 y 7.2.`);
+  pon('error', 'signos', 'signo sin cerrar', con.filter(t => [['¿', '?'], ['(', ')'], ['«', '»'], ['“', '”']].some(([a, b]) => t.split(a).length !== t.split(b).length)).map(t => t.slice(0, 70)), v => `Falta o sobra un paréntesis, una comilla o un signo de pregunta en «${v[0].slice(0, 50)}…».`);
+  pon('error', 'doble', 'palabra repetida', cuerpo.flatMap(t => [...t.matchAll(re(`${B}(\\p{Ll}{2,})\\s+\\1${B}`, 'g'))].map(m => m[0])), v => `Repetiste una palabra: ${cita(v)}.`);
+  pon('error', 'rastro', 'texto que no es de la nota', bl.map(([, t]) => t).concat(titulo).filter(t => RASTRO.test(t)).map(t => t.match(RASTRO)[0].trim()), v => `Quedó algo que no es de la nota: ${cita(v)}. Bórralo.`);
+  const A = [...h.matchAll(/<a\b[^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/gi)].map(m => { let d = ''; try { d = new URL(desc(m[1])).hostname.replace(/^www\./, ''); } catch {} return {url: m[1], d, t: limpio(m[2])}; });
+  pon('error', 'medio', 'enlace a otro medio dominicano', A.filter(x => MEDIOS.has(x.d)).map(x => x.t), v => `${cita(v)} lleva a otro medio dominicano. Cítalo por su nombre, sin enlace.`);
+  if (/href="[^"]*utm_source=(?:chatgpt|openai|perplexity|copilot|gemini)/i.test(h)) pon('error', 'utm', 'enlace con código de más', ['utm_source'], 'Un enlace trae «utm_source» al final. Borra desde el signo «?» en adelante y comprueba que abre.');
+
+  // ---- lo que va a buscar el lector
+  const C0 = titulo + '\n' + todo, tipo = LECTOR.find(([p]) => hay(B + p, titulo, 'i'));
+  const falta = (tipo ? tipo[1] : []).filter(([, p]) => !hay(p, C0, 'i')).map(([q]) => q);
+  if (!hay(LOCAL, C0, 'i') && !falta.includes('si ya funciona en República Dominicana')) falta.push('por qué le importa a un lector dominicano');
+  if (/US\$/.test(C0) && !/RD\$/.test(C0)) falta.push('cuánto es en pesos dominicanos');
+  if (falta.length) r.push({grupo: 'lector', id: 'lector', nombre: 'lo que busca el lector', n: falta.length, ver: falta, dice: ''});
+
+  // ---- redacción
+  const f1 = frases(u.entrada)[0] || '', w1 = palabras(u.entrada).length;
+  if (f1 && (vac.has(u.entrada) || u.vacio(f1))) pon('estilo', 'arranque', 'arranque sin dato', [f1], v => `La nota abre con «${v[0].slice(0, 80)}${v[0].length > 80 ? '…' : ''}». Ahí no hay un nombre, una cifra ni una fecha. Empieza por el hecho.`);
+  if (w1 > 65) pon('estilo', 'larga1', 'primer párrafo largo', [u.entrada], `El primer párrafo tiene ${w1} palabras. Di el hecho y la cifra en dos frases y pasa el resto abajo.`);
+  const sec = bl.flatMap(([k, t], i) => k === 'h' && bl[i + 1]?.[0] === 'p' && vac.has(bl[i + 1][1]) ? [t] : []);
+  if (sec.length > 1) pon('estilo', 'sec', 'secciones que arrancan sin dato', sec, v => `${v.length} secciones arrancan sin un dato: ${cita(v, 2)}. Empieza cada una por la respuesta.`);
+  pon('estilo', 'grande', 'grandeza sin prueba', F.filter(t => u.vacio(t) || !cifras(t).length).flatMap(t => [...t.matchAll(re(GRANDE, 'gi'))].map(m => m[0])), v => `${cita(v)}. ¿Quién lo dice o con qué cifra? Si no lo tienes, quítalo.`);
+  pon('estilo', 'adorno', 'adorno', saca(ADORNO), v => `${cita(v)}. Es adorno: quítalo y empieza por el hecho.`);
+  const z = prosa.map(raiz4), dura = t => cifras(t.replace(re(HORA, 'gi'), ' ')).filter(x => /[%$€]|\d{3}|\d[.,]\d/.test(x)), rep = [];
+  for (let i = 0; i < z.length; i++) for (let j = 0; j < i; j++) { const c = [...z[i]].filter(x => z[j].has(x)).length, s = c / Math.min(z[i].size, z[j].size), igual = dura(prosa[i]).some(x => dura(prosa[j]).includes(x)); if (c >= 8 && (s >= .72 || (s >= .55 && igual))) { rep.push(prosa[i]); break; } }
+  pon('estilo', 'repite', 'párrafo que repite otro', rep, v => `${v.length === 1 ? 'Un párrafo parece repetir' : v.length + ' párrafos parecen repetir'} algo que ya dijiste más arriba: «${v[0].slice(0, 70)}…». Quítalo o deja solo lo nuevo.`);
+  pon('estilo', 'fvaga', 'cuándo, sin fecha', saca(VAGA_T), v => `${cita(v)}. Pon la fecha.`);
+  let w = 0, peor = 0; for (const [k, t] of bl) { if (k === 'h' || k === 'tabla') w = 0; else peor = Math.max(peor, w += palabras(t).length); }
+  if (peor > 350) r.push({grupo: 'estilo', id: 'bloque', nombre: 'tramo largo sin subtítulo', n: 1, ver: [], dice: `Hay ${peor} palabras seguidas sin un subtítulo ni una tabla. Divide ese tramo.`});
+  pon('estilo', 'peso', '$ sin decir de qué país', con.flatMap(t => t.match(/(?<![A-Za-z])\$\s?\d[\d.,]*\d|(?<![A-Za-z])\$\s?\d/g) || []), v => `${cita(v)}. Escribe RD$ o US$.`);
+  const sig = [], ya = new Set(); for (const t of cuerpo) for (const m of t.matchAll(re(`${B}[A-ZÁÉÍÓÚÑ]{3,8}${B}`, 'g'))) if (!ya.has(m[0])) { ya.add(m[0]); if (!SIGLAS.has(m[0]) && !/^[IVXLC]+$/.test(m[0]) && t[m.index - 1] !== '(' && !/^\s*\(/.test(t.slice(m.index + m[0].length)) && t !== t.toUpperCase()) sig.push(m[0]); }
+  if (sig.length < 6) pon('estilo', 'sigla', 'sigla sin explicar', sig, v => `${cita(v)}. La primera vez, escribe el nombre completo.`);
+
+  // ---- antes de entregarla
+  const trozos = h.split(/<\/p>/i), enlazado = t => trozos.some(x => /<a\b/i.test(x) && limpio(x).includes(t.slice(0, 60)));
+  const dice = t => fuentes([['p', t]], '')[0].length > 0 || hay(REMITE, t, 'i') || enlazado(t);
+  pon('entrega', 'sinfuente', 'párrafos con cifras que no dicen quién las da', pp.filter((t, i) => dura(t).length && !dice(t) && !(i && dice(pp[i - 1]))), v => `${v.length === 1 ? 'Un párrafo trae cifras y no dice' : v.length + ' párrafos traen cifras y no dicen'} de dónde salen. Búscalas en el documento. Si no están, quítalas.`);
+  if (u.fuentes.length && !A.some(x => x.d && !NO_FUENTE_WEB.test(x.d) && !MEDIOS.has(x.d))) pon('entrega', 'fsinenlace', 'fuente sin enlace', [u.fuentes[0]], v => `Citas a ${v[0]} y no hay enlace a ningún documento. Enlaza el original donde lo nombras.`);
+  return r;
+}
+return {hondo, bloques, revisar, redaccion, busca, FRASES, limpio, MIN_FUENTES};
 })();
 </script>
 <script>
@@ -356,6 +471,7 @@ E.addEventListener('paste', e => {
   // Si el formato pegó los párrafos entre sí, manda el texto plano, que sí trae los saltos de línea.
   if (h && s.split(/\n/).filter(x => x.trim()).length >= 2 * r.querySelectorAll('p,li,h2,h3,h4,tr').length) r = desdeTexto(s);
   if (!r.childNodes.length) return;
+  if (estaVacio() || getSelection().toString().trim().length > .8 * E.textContent.trim().length) respuestas.clear();
   if (estaVacio()) { E.replaceChildren(...r.childNodes); cambio(); }
   else if (r.childNodes.length === 1 && r.firstChild.localName === 'p') document.execCommand('insertText', false, r.textContent);
   else document.execCommand('insertHTML', false, r.innerHTML);
@@ -369,7 +485,7 @@ for (const ev of ['copy', 'cut']) E.addEventListener(ev, e => {     // sin esto,
 });
 
 function cambio() {
-  tocado = true; E.classList.toggle('vacio', estaVacio());
+  tocado = true; E.classList.toggle('vacio', estaVacio()); if (estaVacio()) respuestas.clear();
   if (!E.firstElementChild) { const p = document.createElement('p'); p.append(...(E.childNodes.length ? E.childNodes : [document.createElement('br')])); E.replaceChildren(p); getSelection().selectAllChildren(p); getSelection().collapseToEnd(); }
   $('err-texto').hidden = true; $('aviso').textContent = '';
   if (revisada) { clearTimeout(reloj); reloj = setTimeout(pinta, 350); }
@@ -402,6 +518,21 @@ function rangos(f) {
   }
   return r;
 }
+// Lugares de la nota donde está cada trozo. Si es largo, basta con llevar al párrafo.
+function halla(trozos) {
+  const r = [];
+  for (const el of E.querySelectorAll('p,li,h2,h3,h4,td,th')) {
+    const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), n = []; let t = '';
+    while (w.nextNode()) { n.push([t.length, w.currentNode]); t += w.currentNode.data.replace(/\u00a0/g, ' '); }
+    const en = i => { const [a, x] = n.findLast(([a]) => a <= i); return [x, i - a]; };
+    for (const q of trozos) {
+      const i = t.indexOf(q); if (i < 0) { if (q.length > 60 && R.limpio(el.innerHTML).startsWith(q.slice(0, 60))) r.push(el); continue; }
+      if (q.length > 90) { r.push(el); continue; }
+      const g = document.createRange(); g.setStart(...en(i)); const [x, o] = en(i + q.length - 1); g.setEnd(x, o + 1); r.push(g);
+    }
+  }
+  return r;
+}
 const letra = c => /[\p{L}\p{N}_]/u.test(c || '');
 function cortadas() {
   const r = [];
@@ -419,10 +550,20 @@ function punto(texto, trozo, sitios, resto = 0) {
   return li;
 }
 
+const FINAL = [['original', '¿Comparaste cada cifra, nombre y fecha con el documento original?'], ['publicada', '¿Buscaste si ya publicamos este tema?']];
+function sino(id, etiqueta) {
+  const d = document.createElement('div'); d.className = 'resp'; d.setAttribute('role', 'group'); d.setAttribute('aria-label', etiqueta);
+  for (const v of ['Sí', 'No']) { const b = document.createElement('button'); b.type = 'button'; b.className = 'chico'; b.textContent = v; b.setAttribute('aria-pressed', respuestas.get(id) === v);
+    b.onclick = () => { respuestas.set(id, v); d.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); total(); }; d.append(b); }
+  return d;
+}
+const errores = () => ultimo.hondo.filter(a => a.grupo === 'error' && !respuestas.has('bien:' + a.id + a.ver.join()));
+
 function pinta() {
   if (estaVacio() || !T.value.trim()) return;
   const u = ultimo = R.revisar(T.value.trim(), E.innerHTML), malos = new Set(u.vacios), n = u.fuentes.length, k = u.vacios.length;
   u.redaccion = R.redaccion(T.value.trim(), E.innerHTML, u);
+  u.hondo = R.hondo(T.value.trim(), E.innerHTML, u); const de = g => u.hondo.filter(a => a.grupo === g);
   for (const p of E.querySelectorAll('p,div')) { const m = R.bloques(p.outerHTML).some(([t, x]) => t === 'p' && malos.has(x)); p.classList.toggle('falta', m); if (!m && !p.classList.length) p.removeAttribute('class'); }
   $('rot-texto').textContent = k ? `Párrafos que necesitan un dato: ${k}` : 'Texto de la nota';
   sello('s-fuentes', u.estados.Fuentes, n >= R.MIN_FUENTES ? `Fuentes: ${n}` : `Fuentes: ${n} de ${R.MIN_FUENTES}`);
@@ -430,22 +571,27 @@ function pinta() {
   $('caja-fuentes').hidden = !n; $('d-fuentes').textContent = u.fuentes.join(' · ');
   // redacción
   const parrafo = t => [...E.querySelectorAll('p,div')].filter(p => R.bloques(p.outerHTML).some(([, x]) => x === t)).slice(-1), marcas = [];
-  $('estilo').replaceChildren(...u.redaccion.map(a => {
+  for (const a of u.hondo) { a.sitios = a.grupo === 'lector' ? [] : halla(a.ver); if (['error', 'estilo'].includes(a.grupo)) marcas.push(...a.sitios.filter(x => x instanceof Range)); }
+  $('estilo').replaceChildren(...de('estilo').map(a => punto(a.dice, '', a.sitios)), ...u.redaccion.map(a => {
     const f = R.FRASES.find(x => x.id === a.id), sitios = f ? rangos(f) : a.id === 'negrilla' ? cortadas() : a.id === 'segundo' || a.id === 'cierre' ? parrafo(a.texto) : a.id === 'subtitulos' ? [...E.querySelectorAll('h3,h4')] : [];
     if (f || a.id === 'negrilla') marcas.push(...sitios);
     return punto(a.dice, f || a.id === 'negrilla' ? a.texto : '', sitios, a.n - 1);
   }));
-  $('caja-estilo').hidden = !u.redaccion.length;
+  $('caja-estilo').hidden = !u.redaccion.length && !de('estilo').length;
+  const lec = de('lector')[0]; $('caja-lector').hidden = !lec;
+  $('lector').replaceChildren(...(lec ? lec.ver : []).map(q => { const li = document.createElement('li'); li.textContent = q[0].toUpperCase() + q.slice(1) + '.'; return li; }));
+  // antes de entregarla
+  $('entrega').replaceChildren(...de('entrega').map(a => punto(a.dice, '', a.sitios)));
+  $('final').replaceChildren(...FINAL.flatMap(([id, q]) => [linea(q), sino(id, q)]));
+  const pal = T.value.split(':')[0].match(/[\p{L}\p{N}.,$%]{3,}/gu)?.slice(0, 8).join(' ') || T.value.trim(), g = q => 'https://www.google.com/search?hl=es&gl=do&q=' + encodeURIComponent(q);
+  $('b-rm').href = g('site:revistamercado.do ' + pal); $('b-otros').href = g(pal);
   if (window.Highlight && CSS.highlights) CSS.highlights.set('redaccion', new Highlight(...marcas));
   // preguntas sobre el título
   const caja = $('preguntas'); caja.replaceChildren();
   if (u.titulo.some(x => x[0] === 'PENDIENTE')) caja.append(linea('Tu primer párrafo: ' + u.entrada, 'cita'));
   for (const [e, p] of u.titulo) {
     if (e !== 'PENDIENTE') continue;
-    const d = document.createElement('div'); d.className = 'resp'; d.setAttribute('role', 'group'); d.setAttribute('aria-label', `¿El primer párrafo responde «${p}»?`);
-    for (const v of ['Sí', 'No']) { const b = document.createElement('button'); b.type = 'button'; b.className = 'chico'; b.textContent = v; b.setAttribute('aria-pressed', respuestas.get(clave(p)) === v);
-      b.onclick = () => { respuestas.set(clave(p), v); d.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); total(); }; d.append(b); }
-    caja.append(linea(`Tu título promete «${p}». ¿El primer párrafo ya lo responde?`), d);
+    caja.append(linea(`Tu título promete «${p}». ¿El primer párrafo ya lo responde?`), sino(clave(p), `¿El primer párrafo responde «${p}»?`));
   }
   total();
 }
@@ -458,13 +604,17 @@ function total() {
   sello('s-titulo', et, mal ? 'Título sin responder' : faltan ? 'Título: responde abajo' : 'Título: bien');
   // lo que cambia el resultado, en el orden en que conviene arreglarlo
   const L = [...rojos.map(m => punto(m + ' Súbelo al primer párrafo.')), ...no.map(p => punto(`El título promete «${p}» y el lector no lo encuentra al empezar. Súbelo al primer párrafo.`))];
+  const err = errores();
+  L.push(...err.map(a => { const li = punto(a.dice, '', a.sitios), b = document.createElement('button'); b.type = 'button'; b.className = 'ver'; b.textContent = 'Está bien así'; b.setAttribute('aria-label', 'Está bien así: ' + a.dice); b.onclick = () => { respuestas.set('bien:' + a.id + a.ver.join(), 'Sí'); total(); $('s-total').focus({preventScroll: true}); }; li.append(b); return li; }));
+  if (respuestas.get('original') === 'No') L.push(punto('Abre el documento original y compara cada cifra, nombre, cargo y fecha. Lo que no esté ahí, no va.'));
+  if (respuestas.get('publicada') === 'No') L.push(punto('Busca si ya publicamos el tema. Si ya está, cuenta solo lo nuevo.'));
   if (n < R.MIN_FUENTES) L.push(punto(n ? `Solo citas una fuente: ${u.fuentes[0]}. Busca otra con nombre y pon qué dato da.` : 'No dices de dónde sale la información. Pon dos fuentes con nombre y qué dato da cada una.'));
   if (!u.prosa) L.push(punto('No hay párrafos de 20 palabras o más. Pega la nota completa.'));
   else if (k > u.tope) L.push(punto(`${k} de ${u.prosa} párrafos no dicen nada concreto. Arregla los marcados en rojo hasta que queden ${u.tope} o menos.`, '', [...E.querySelectorAll('.falta')]));
   else if (!u.cifras.length) L.push(punto('La nota no trae ninguna cifra. Pon al menos una.'));
   $('primero').replaceChildren(...L); $('caja-primero').hidden = !L.length;
-  const todos = [u.estados.Fuentes, u.estados.Datos, et], espera = faltan || !$('valor').value.trim();
-  const f = todos.includes('ROJO') ? ['ROJO', 'Falta trabajo'] : todos.includes('AMARILLO') ? ['AMARILLO', 'Casi lista'] : espera ? ['PENDIENTE', 'Faltan tus respuestas'] : ['VERDE', 'Pasa la revisión'];
+  const todos = [u.estados.Fuentes, u.estados.Datos, et], espera = faltan || !$('valor').value.trim() || FINAL.some(([id]) => !respuestas.has(id)), falla = err.length || FINAL.some(([id]) => respuestas.get(id) === 'No');
+  const f = todos.includes('ROJO') ? ['ROJO', 'Falta trabajo'] : todos.includes('AMARILLO') || falla ? ['AMARILLO', 'Casi lista'] : espera ? ['PENDIENTE', 'Faltan tus respuestas'] : ['VERDE', 'Pasa la revisión'];
   sello('s-total', ...f); $('aviso2').textContent = ''; return f[1];
 }
 
@@ -491,7 +641,13 @@ $('copiar-texto').onclick = async () => { const r = limpiar(E.innerHTML), ok = a
 function resumen() {
   const u = ultimo, L = [`Nota: ${T.value.trim()}`, `Resultado: ${total()}`, `Fuentes con nombre: ${u.fuentes.length}${u.fuentes.length ? ` (${u.fuentes.join(', ')})` : ''}`, `Párrafos sin dato: ${u.vacios.length} de ${u.prosa}`];
   for (const [e, p, m] of u.titulo) { if (e === 'ROJO') L.push(m); if (e === 'PENDIENTE') L.push(`El primer párrafo responde «${p}»: ${(respuestas.get(clave(p)) || 'sin responder').toLowerCase()}`); }
-  if (u.redaccion.length) L.push(`Redacción por mejorar: ${u.redaccion.map(a => a.nombre + (a.n > 1 ? ` (${a.n})` : '')).join(', ')}`);
+  const nom = g => u.hondo.filter(a => a.grupo === g).map(a => a.nombre + (a.n > 1 ? ` (${a.n})` : '')), err = errores().map(a => a.nombre), lec = u.hondo.find(a => a.grupo === 'lector');
+  if (err.length) L.push(`Errores por corregir: ${err.join(', ')}`);
+  if (lec) L.push(`Le falta al lector: ${lec.ver.join(', ')}`);
+  const red = nom('estilo').concat(u.redaccion.map(a => a.nombre + (a.n > 1 ? ` (${a.n})` : ''))), ent = nom('entrega');
+  if (ent.length) L.push(`Por comprobar: ${ent.join(', ')}`);
+  for (const [id, q] of FINAL) L.push(`${q} ${respuestas.get(id) || 'Sin responder'}`);
+  if (red.length) L.push(`Redacción por mejorar: ${red.join(', ')}`);
   return [...L, `Qué trae que no esté en Google: ${$('valor').value.trim() || 'sin responder'}`].join('\n');
 }
 $('copiar-resultado').onclick = async () => { clearTimeout(reloj); pinta(); const ok = await copia(resumen()); $('aviso2').textContent = ok ? 'Resultado copiado.' : NO_COPIO; };
