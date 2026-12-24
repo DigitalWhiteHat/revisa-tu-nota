@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Editor de notas · Revista Mercado</title>
+<style>
+:root{color-scheme:light;--tinta:#1a1a1a;--gris:#5c5c5c;--linea:#dcdcdc;--fondo:#f6f5f3;--rojo:#9b1c1c;--rojo-f:#fdeceb;--amar:#7a4b00;--amar-f:#fdf1d8;--verde:#1f5f2c;--verde-f:#e6f3e6}
+*{box-sizing:border-box}
+body{margin:0;background:var(--fondo);color:var(--tinta);font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif}
+header,main,footer{max-width:1180px;margin:0 auto;padding:0 24px}
+header{padding-top:28px;padding-bottom:18px}
+h1{font:500 30px/1.2 Georgia,"Times New Roman",serif;margin:0 0 6px}
+header p,footer p{margin:0;color:var(--gris);font-size:15px}
+main{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:24px;align-items:start}
+.caja{background:#fff;border:1px solid var(--linea);border-radius:10px;padding:20px}
+label,.rotulo{display:block;font-weight:600;font-size:15px;margin:0 0 6px}
+textarea,#texto{width:100%;font:inherit;color:inherit;border:1px solid #b9b9b9;border-radius:6px;padding:10px 12px;background:#fff}
+textarea{resize:vertical}
+#titulo{font-weight:600;min-height:72px;margin-bottom:16px}
+#texto{min-height:380px;overflow-wrap:anywhere}
+#texto:focus,textarea:focus{outline:2px solid #1a1a1a;outline-offset:1px}
+#texto.vacio::before{content:"Pega aquí la nota completa";color:#6b6b6b;float:left;height:0;pointer-events:none}
+#texto p,#texto ul,#texto ol{margin:0 0 14px}
+#texto h2,#texto h3,#texto h4{font-size:18px;line-height:1.35;margin:20px 0 8px}
+#texto table{border-collapse:collapse;margin:0 0 14px;font-size:14px}
+#texto td,#texto th{border:1px solid var(--linea);padding:4px 8px;text-align:left}
+#texto a{color:inherit}
+#texto .falta{background:var(--rojo-f);border-left:3px solid var(--rojo);padding:8px 12px;scroll-margin:90px}
+#texto .falta::after{content:"Agrega una cifra, una fecha o quién lo dice. Si no tienes nada, quítalo.";display:block;margin-top:6px;color:var(--rojo);font-size:14px;font-weight:600}
+.botones{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px;align-items:center}
+button{font:inherit;font-size:15px;font-weight:600;border:1px solid #8b8b8b;background:#fff;color:var(--tinta);border-radius:6px;padding:9px 16px;cursor:pointer}
+button:hover{background:#f0efed}
+button:focus-visible{outline:2px solid var(--tinta);outline-offset:2px}
+button.fuerte{background:var(--tinta);border-color:var(--tinta);color:#fff}
+button.fuerte:hover{background:#3a3a3a}
+button[aria-pressed="true"]{background:var(--tinta);color:#fff;border-color:var(--tinta)}
+.chico{padding:5px 14px;font-size:14px}
+.aviso{color:var(--gris);font-size:14px}
+.error{color:var(--rojo);font-size:14px;margin:0 0 12px}
+#panel{position:sticky;top:16px;scroll-margin:16px;max-height:calc(100vh - 32px);overflow:auto}
+.fila{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.fila h2,.fila h3{margin:0;font-size:16px;line-height:1.3}
+.fila h2{font-size:19px}
+.punto{border-top:1px solid var(--linea);padding:14px 0}
+.punto h3{margin:0;font-size:16px;line-height:1.3}
+.punto p{margin:6px 0 0;font-size:15px}
+.punto .cita{color:var(--gris);font-size:14px}
+.sello{font-size:13px;font-weight:600;padding:3px 10px;border-radius:6px;white-space:nowrap}
+.ROJO{background:var(--rojo-f);color:var(--rojo)}.AMARILLO{background:var(--amar-f);color:var(--amar)}.VERDE{background:var(--verde-f);color:var(--verde)}.PENDIENTE{background:#ececec;color:#444}
+.resp{display:flex;gap:8px;margin-top:8px}
+#valor{min-height:64px;margin-top:4px}
+footer{padding-top:20px;padding-bottom:40px}
+[hidden]{display:none!important}
+@media (max-width:860px){main{grid-template-columns:minmax(0,1fr)}#panel{position:static;max-height:none}header,main,footer{padding-left:16px;padding-right:16px}h1{font-size:26px}}
+ol,ul.lista{margin:8px 0 0;padding-left:22px}
+ol li,ul.lista li{margin:0 0 12px;font-size:15px;line-height:1.5}
+.lista{list-style:none;padding-left:0!important}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px}
+.ver{font-size:14px;padding:2px 10px;margin:2px 0 0}
+.trozo{font-weight:600}
+::highlight(redaccion){background-color:#ffe08a;color:#1a1a1a}
+</style>
+</head>
+<body>
+<header>
+  <h1>Revisa tu nota antes de publicar</h1>
+  <p>Pega el título y el texto. Tu nota no se guarda ni se envía a ningún lado.</p>
+</header>
+<main>
+  <section class="caja" aria-label="Tu nota">
+    <label for="titulo">Título</label>
+    <textarea id="titulo" rows="2" spellcheck="true"></textarea>
+    <p class="error" id="err-titulo" role="alert" hidden>Escribe el título de la nota.</p>
+    <div class="rotulo" id="rot-texto">Texto de la nota</div>
+    <div id="texto" class="vacio" contenteditable="true" role="textbox" aria-multiline="true" aria-labelledby="rot-texto" spellcheck="true"><p><br></p></div>
+    <p class="error" id="err-texto" role="alert" style="margin:8px 0 0" hidden>Pega el texto de la nota.</p>
+    <div class="botones">
+      <button type="button" class="fuerte" id="revisar">Revisar</button>
+      <button type="button" id="copiar-texto" hidden>Copiar texto corregido</button>
+      <span class="aviso" id="aviso" aria-live="polite" aria-atomic="true"></span>
+    </div>
+  </section>
+  <aside class="caja" id="panel" aria-label="Resultado" tabindex="-1">
+    <div id="antes"><div class="fila"><h2>Tu editor</h2></div><p class="aviso" style="margin:8px 0 0">Pega la nota y toca «Revisar». Te digo qué corregir y por dónde empezar.</p></div>
+    <div id="despues" hidden>
+      <div class="fila" style="padding-bottom:10px"><h2>Tu editor</h2><span class="sello" id="s-total"></span></div>
+      <div class="chips"><span class="sello" id="s-fuentes"></span><span class="sello" id="s-datos"></span><span class="sello" id="s-titulo"></span></div>
+      <div class="punto" id="caja-primero"><h3>Corrige primero</h3><ol id="primero"></ol></div>
+      <div class="punto" id="caja-estilo"><h3>Mejora la redacción</h3><ul class="lista" id="estilo"></ul></div>
+      <div class="punto"><h3>Contéstame</h3><div id="preguntas"></div>
+        <label for="valor" style="margin-top:14px;font-weight:400">¿Qué trae tu nota que no esté ya en Google?</label>
+        <textarea id="valor" rows="2" placeholder="Una ley, una cifra, una entrevista…"></textarea></div>
+      <div class="punto" id="caja-fuentes"><h3>Fuentes que encontré</h3><p id="d-fuentes"></p><p class="cita">Si un nombre no es una fuente, no cuenta.</p></div>
+      <button type="button" id="copiar-resultado" style="width:100%">Copiar resultado para Edwin</button>
+      <p class="aviso" id="aviso2" aria-live="polite" aria-atomic="true" style="margin:8px 0 0"></p>
+    </div>
+  </aside>
+</main>
+<footer><p>Este editor no busca en Google ni comprueba si un dato es cierto. Reglas del 24 de diciembre de 2026.</p></footer>
+
+<script id="reglas">
+// Reglas de fuentes, datos y título. Son copia de revisor.py: si cambia una, cambia la otra.
+const R = (() => {
+const W = '[\\p{L}\\p{N}_]', B = `(?:(?<!${W})(?=${W})|(?<=${W})(?!${W}))`;       // \b que entiende tildes
+const VERDE = 'VERDE', AMARILLO = 'AMARILLO', ROJO = 'ROJO', PEND = 'PENDIENTE';
+const MIN_FUENTES = 2, VACIOS_AMARILLO = .35, VACIOS_ROJO = .60;
+const PAL = `(?:${B}[ie](?=[A-Z]))?[A-ZÁÉÍÓÚÑ][\\p{L}\\p{N}_.&’'\\-]*`;
+const SIG = `(?:\\s+(?:(?:de|del|la|las|los|el|para|of|the|for)\\s+){0,3}${PAL}|\\s+\\d{1,3}[a-z]?${B}(?!\\s+de\\s))`;
+const INST = '(?:Ministerio|Secretaría|Instituto|Dirección|Oficina|Comisión|Superintendencia|Departamento|Administración|Cámara|Consejo|Centro|Agencia)';
+const NOMBRE = `${INST}${SIG}*(?:\\s+[ye]${SIG}+)?|${PAL}${SIG}*`;
+const VERBOS = 'dij(?:o|eron)|dice[n]?|explic(?:ó|a|an|aron)|afirm(?:ó|a|an|aron)|asegur(?:ó|a|an|aron)|señal(?:ó|a|an|aron)|' +
+  'indic(?:ó|a|an|aron)|inform(?:ó|a|an|aron)|declar(?:ó|aron)|anunci(?:ó|aron)|public(?:ó|aron)|sostuvo|sostiene|' +
+  'expres(?:ó|aron)|manifest(?:ó|aron)|detall(?:ó|a|aron)|report(?:ó|a|aron)|confirm(?:ó|a|aron)|precis(?:ó|aron)|' +
+  'advirt(?:ió|ieron)|advierte[n]?|recomiend(?:a|an)|recomendó|estim(?:a|an|ó)|calcul(?:a|an|ó)|reveló|agregó|añadió|recoge';
+const INTRO = '[Ss]egún|[Dd]e acuerdo (?:con|a)|[Ii]nforme de|[Ee]studio de|[Ee]ncuesta de|[Ee]n palabras de|[Cc]itad[oa]s? por';
+const NO_NOMBRE = `el la los las un una unos unas este esta estos estas ese esa eso esto aquel lo su sus se en de del al a y e o pero
+aunque si no por para con sin sobre tras según como cuando mientras donde también además asimismo sin embargo así ya hoy ayer mañana
+entre desde hasta cada otro otra otros otras todo toda todos todas algunos algunas muchos muchas quien quienes qué cómo cuándo cuál
+cuáles cuánto dónde lunes martes miércoles jueves viernes sábado domingo enero febrero marzo abril mayo junio julio agosto septiembre
+octubre noviembre diciembre navidad nochebuena año nuevo ley artículo foto datos fuente fuentes mercado ee uu eeuu instagram facebook
+tiktok youtube servicio club gobierno país internet presidente presidenta ministro ministra ceo
+director directora vicepresidente vp gerente doctor doctora señor señora`.split(/\s+/);
+const CASA = new Set(['revista mercado', 'mercado', 'mercado media network', 'media network', 'republica dominicana', 'rd', 'estados unidos', 'u s', 'us']);
+const NO_FUENTE_WEB = /revistamercado|mercadomedianetwork|^t\.co$|facebook|instagram|twitter|(?:^|\.)x\.com|whatsapp|tiktok|youtube|youtu\.be|pinterest|google\.|gstatic|doubleclick/i;
+const MESES = 'enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|octubre|noviembre|diciembre';
+const FECHA = `${B}\\d{1,2}(?:\\s*(?:,|y|al|o)\\s*\\d{1,2})*\\s+de\\s+(?:${MESES})${B}(?:\\s+(?:de|del)\\s+\\d{4})?|${B}(?:19|20)\\d\\d${B}`;
+const NUM = `(?<![\\p{L}\\p{N}_.,])(?:RD\\$|US\\$|\\$|€)?\\s?\\d[\\d.,]*(?:\\s?%|${B})`;
+const PAIS = new Set(['republica dominicana', 'rd', 'santo domingo', 'estados unidos', 'ee uu']);
+const LETRAS = `${B}(?:dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|once|doce|quince|veinte|treinta|cuarenta|cincuenta|cien|ciento|mil|millones|billones)${B}`;
+const HORA = `${B}\\d{1,2}:\\d\\d${B}|${B}\\d{1,2}\\s*(?:a|p)\\.\\s?m\\.|${B}mediod[ií]a${B}|${B}medianoche${B}`;
+const ENTRE = 'también|ya|además|no|lo|la|le|les|se|nos|me|hoy|ayer|luego|después|antes|solo|sí|ha|han|había|que|quien';
+const COLA_RAIZ = new Set(['los', 'las', 'del', 'una', 'uno', 'que', 'por', 'con', 'sus', 'mas', 'son', 'sin', 'fue', 'para', 'esta', 'este', 'como']);
+const re = (p, f = '') => new RegExp(p, 'u' + f), hay = (p, t, f = '') => re(p, f).test(t);
+const ENT = {amp:'&',lt:'<',gt:'>',quot:'"',apos:"'",nbsp:'\u00a0',hellip:'…',ndash:'–',mdash:'—',lsquo:'‘',rsquo:'’',ldquo:'“',rdquo:'”',laquo:'«',raquo:'»',
+  aacute:'á',eacute:'é',iacute:'í',oacute:'ó',uacute:'ú',ntilde:'ñ',uuml:'ü',Aacute:'Á',Eacute:'É',Iacute:'Í',Oacute:'Ó',Uacute:'Ú',Ntilde:'Ñ',iquest:'¿',iexcl:'¡',euro:'€',deg:'°',ordm:'º',ordf:'ª',middot:'·',bull:'•',shy:'\u00ad'};
+const desc = s => s.replace(/&(?:#(\d+)|#[xX]([0-9a-fA-F]+)|(\w+));/g, (m, d, x, n) => d ? String.fromCodePoint(+d) : x ? String.fromCodePoint(parseInt(x, 16)) : ENT[n] ?? m);
+const norm = s => s.toLowerCase().normalize('NFD').replace(/\p{Mn}/gu, '').replace(/[^a-z0-9 ]+/g, ' ').trim();
+const limpio = s => desc(s.replace(/<[^>]+>/g, '')).replace(/\u00a0/g, ' ').replace(/\s+/g, ' ').replace(/\s+([.,;:])/g, '$1').trim();
+const palabras = t => t.split(/\s+/).filter(Boolean);
+const mayus = s => s === s.toUpperCase() && s !== s.toLowerCase();
+const NORM_NO = new Set(NO_NOMBRE.map(norm));
+
+function bloques(h) {
+  h = h.replace(/<!--[\s\S]*?-->|<(script|style|svg|iframe|noscript|figcaption)\b[\s\S]*?<\/\1>/g, ' ');
+  const out = [];
+  h = h.replace(/<table\b[\s\S]*?<\/table>/g, m => { out.push(['tabla', [...m.matchAll(/<t[dh]\b[^>]*>([\s\S]*?)<\/t[dh]>/g)].map(x => limpio(x[1])).join(' | ')]); return '\n'; });
+  h = h.replace(/<h[1-6]\b[^>]*>/gi, '\n\x01').replace(/<li\b[^>]*>/gi, '\n\x02');
+  h = h.replace(/<\/?(?:p|h[1-6]|li|ul|ol|div|section|blockquote|details|summary)\b[^>]*>|<br\s*\/?>/gi, '\n');
+  for (const x of h.split('\n')) {
+    const tipo = x.includes('\x01') ? 'h' : x.includes('\x02') ? 'li' : 'p';
+    const t = limpio(x.replace(/[\x01\x02]/g, '')).replace(/\[\/?[a-z_][^\]]*\]/g, '').trim();
+    if (!t || hay(`^(?:Te puede interesar|Lee también|Lea también|Foto)${B}`, t)) continue;
+    out.push([/^Fuentes?\s*:/.test(t) ? 'fuentes' : tipo, t]);
+  }
+  return out;
+}
+const frases = t => t.split(/(?<=[.!?»”])\s+(?=[¿¡«“"A-ZÁÉÍÓÚÑ0-9])/).filter(Boolean);
+
+function nombres(t, inicio = true, vistos = new Set()) {
+  const r = [];
+  for (const m of t.matchAll(re(NOMBRE, 'g'))) {
+    const ps = palabras(m[0]), total = ps.length;
+    while (ps.length && NORM_NO.has(norm(ps[0]))) ps.shift();
+    while (ps.length && (NORM_NO.has(norm(ps.at(-1))) || !mayus([...ps.at(-1)][0]))) ps.pop();
+    const n = ps.join(' ').replace(/[.,'’\-]+$/, '');
+    if (n.length < 2 || /^[IVXLC]+$/.test(n) || (n.length < 4 && !mayus(n))) continue;
+    if (ps.length === 1 && m.index && '«“"¿¡('.includes(t[m.index - 1]) && !mayus(n) && !vistos.has(norm(n))) continue;
+    if (inicio && m.index === 0 && ps.length === 1 && total === 1 && !(mayus(n) && n.length > 1) && !vistos.has(norm(n))) continue;
+    r.push(n);
+  }
+  return r;
+}
+
+function unir(lista) {
+  const r = [], sin = new Set(['de', 'del', 'la', 'y', 'los', 'las', 'el']);
+  for (const n of [...lista].sort((a, b) => b.length - a.length)) {
+    const k = norm(n);
+    if (!k || CASA.has(k)) continue;
+    if (r.some(o => hay(`\\b${k}\\b`, norm(o)) || k === norm(o).split(/\s+/).filter(w => !sin.has(w)).map(w => w[0]).join(''))) continue;
+    r.push(n);
+  }
+  return r;
+}
+const yaVistos = texto => new Set(texto.flatMap(t => frases(t).flatMap(f => nombres(f.replace(/^\S+/, ''), false).map(norm))));
+
+function fuentes(bl, h) {
+  const texto = bl.filter(([k]) => ['p', 'li', 'tabla'].includes(k)).map(([, t]) => t), vistos = yaVistos(texto);
+  let r = [];
+  for (const t of texto) for (const f of frases(t)) {
+    for (const m of f.matchAll(re(`${B}(?:${INTRO})\\s+(.{2,110})`, 'g')))
+      r.push(...nombres(palabras(m[1].split(/[.;:]\s/)[0]).slice(0, 12).join(' '), false).slice(0, 1));
+    for (const m of f.matchAll(re(`${B}(?:${VERBOS})${B}`, 'g'))) {
+      const antes = f.slice(0, m.index), fin = antes.trimEnd();
+      let a = fin.replace(re(`(?:\\s+(?:${ENTRE}))+$`), '');
+      a = a.replace(/\s*\([^)]*\)$/, '').replace(/[ ,]+$/, '');
+      const toca = [...a.matchAll(re(NOMBRE, 'g'))].some(x => x.index + x[0].length === a.length);
+      let quien = toca ? nombres(a, true, vistos).slice(-1) : [];
+      if (!quien.length) {
+        const ap = fin.endsWith(',') ? a.match(re(`(${PAL}${SIG}*)(?:\\s*\\([^)]*\\))?,[^,«“"]{3,120}$`)) : null;
+        quien = ap ? nombres(ap[1], false).slice(-1) : [];
+      }
+      if (!quien.length && /[,»”"]\s*(?:según\s+)?$/.test(antes)) {
+        const d = f.slice(m.index + m[0].length).match(re(`^\\s+(?:[a-záéíóúñ]+\\s+){0,6}(${PAL}${SIG}*)`));
+        quien = d ? nombres(d[1], false).slice(0, 1) : [];
+      }
+      r.push(...quien);
+    }
+  }
+  for (const [k, t] of bl) if (k === 'fuentes') r.push(...nombres(t.replace(/^Fuentes?\s*:/, '').split('. ')[0].replace(/\([^)]*\)/g, ''), false));
+  r = unir(r);
+  const junto = r.map(norm).join(' ').replace(/ /g, ''), webs = new Set();
+  for (const m of h.matchAll(/<a\b[^>]*href="(https?:\/\/[^"]+)"/g)) {
+    let d = ''; try { d = new URL(desc(m[1])).hostname.replace(/^www\./, ''); } catch {}
+    if (d && !NO_FUENTE_WEB.test(d)) webs.add(d);
+  }
+  const larga = d => { const p = d.split('.').slice(0, -1); return (p.length ? p : [d]).reduce((x, y) => y.length > x.length ? y : x).replace(/-/g, ''); };
+  return [r, [...webs].filter(d => !junto.includes(larga(d)))];
+}
+const cifras = t => [...t.replace(re(FECHA, 'gi'), ' ').matchAll(re(NUM, 'g'))].map(m => m[0].trim());
+const raices = t => new Set((norm(t).match(/[a-z0-9]{3,}/g) || []).filter(w => !COLA_RAIZ.has(w)).map(w => w.slice(0, 5)));
+
+// [estado, promesa, motivo]. Lo que una regla no puede juzgar queda PENDIENTE: lo contesta quien escribe.
+function revisaTitulo(titulo, entrada) {
+  const r = [], i = titulo.indexOf(':'), cab = i < 0 ? titulo : titulo.slice(0, i), cola = i < 0 ? '' : titulo.slice(i + 1);
+  const ini = raices(entrada.slice(0, Math.max(130, (frases(entrada)[0] || '').length)));
+  const ok = [...raices(cab)].some(x => ini.has(x));
+  r.push([ok ? VERDE : ROJO, 'tema', ok ? '' : `La primera frase no menciona el tema del título: «${cab.trim()}».`]);
+  const q = `(?:a |de |por |con |en |hasta |desde )?(?:qué|quién(?:es)?|cuál(?:es)?|cuánt[oa]s?|cuándo|cómo|dónde)${B}`;
+  const quita = p => p.replace(/^[ ,¿?.]+|[ ,¿?.]+$/g, '');
+  for (const p of (cola.trim() ? cola : titulo).split(re(`,\\s*|\\s+y\\s+(?=(?:si\\s|${q}))|(?=¿)`)).map(quita).filter(Boolean)) {
+    const l = p.toLowerCase(); let e, m;
+    if (hay(`${B}a qué hora|${B}horarios?${B}`, l)) { e = hay(HORA, entrada, 'i'); m = `El título promete «${p}» y el primer párrafo no da ninguna hora.`; }
+    else if (hay(`${B}cuánt[oa]s?${B}|${B}precios?${B}|${B}cuesta`, l)) { e = cifras(entrada).length > 0; m = `El título promete «${p}» y el primer párrafo no da ninguna cifra.`; }
+    else if (cola.trim() || hay(q, l)) { r.push([PEND, p, '']); continue; }
+    else continue;
+    r.push([e ? VERDE : ROJO, p, e ? '' : m]);
+  }
+  return r;
+}
+
+function revisar(titulo, h) {
+  const bl = bloques(h), parrafos = bl.filter(([k]) => k === 'p').map(([, t]) => t);
+  const prosa = parrafos.filter(t => palabras(t).length >= 20), entrada = parrafos.find(t => palabras(t).length >= 8) || '';
+  const [nom, webs] = fuentes(bl, h), cif = bl.filter(([k]) => k !== 'h' && k !== 'fuentes').flatMap(([, t]) => cifras(t)), vistos = yaVistos(parrafos);
+  const vacio = t => !(cifras(t).length || hay(LETRAS, t, 'i') || hay(FECHA, t, 'i') || /[«“"]/.test(t) || frases(t).some(f => nombres(f, true, vistos).some(n => !PAIS.has(norm(n)))));
+  const vacios = prosa.filter(vacio), pv = prosa.length ? vacios.length / prosa.length : 1;
+  return {fuentes: nom, webs, cifras: cif, vacios, prosa: prosa.length, titulo: revisaTitulo(titulo, entrada), entrada,
+    estados: {Fuentes: nom.length >= MIN_FUENTES ? VERDE : nom.length ? AMARILLO : ROJO,
+              Datos: pv >= VACIOS_ROJO || !prosa.length ? ROJO : pv >= VACIOS_AMARILLO || !cif.length ? AMARILLO : VERDE},
+    tope: Math.max(0, Math.ceil(VACIOS_AMARILLO * prosa.length) - 1)};      // marcados que se permiten sin bajar de verde
+}
+
+// ---------- Redacción: no cambia el resultado, son mejoras. Para agregar una regla, se suma una línea a FRASES. ----------
+const INF = '(?:que|\\p{L}+(?:ar|er|ir)(?:l[oae]s?|se|te)?)' + B;
+const FRASES = [
+  {id: 'vaga', nombre: 'fuente sin nombre', re: `${B}según (?:los |las |algunos |diversos |varios |muchos )?(?:expertos|especialistas|estudios|analistas|reportes|informes|medios(?: locales| internacionales)?)${B}(?! (?:de|del|en) (?:la |el |los |las )?[A-ZÁÉÍÓÚ])|${B}(?:expertos|especialistas|analistas|estudios) (?:recomiendan|aseguran|señalan|afirman|coinciden|indican|advierten|sugieren|consideran|demuestran|revelan|apuntan)${B}`,
+    dice: '¿Quién? Pon nombre e institución, o quítalo.'},
+  {id: 'importante', nombre: 'rodeo', re: `${B}es (?:importante|fundamental|esencial|crucial|recomendable|conveniente) ${INF}|${B}lo (?:más )?(?:importante|recomendable|conveniente) es${B}`,
+    dice: 'Quita el rodeo y da la instrucción directa: «Verifica…», «Compara…».'},
+  {id: 'hueca', nombre: 'frase hecha', re: `${B}marcar? (?:la|una) diferencia${B}|${B}(?:jueg|jug|desempeñ)\\p{L}+ un (?:papel|rol)${B}|${B}cobran? (?:mayor |especial |gran )?(?:relevancia|importancia)${B}|${B}un antes y un después${B}|${B}en constante (?:evolución|cambio|crecimiento)${B}|${B}forman? parte de (?:las celebraciones|la vida|nuestr[oa]s?)${B}|${B}no cabe duda${B}`,
+    dice: 'Es una frase hecha. Cámbiala por un hecho.'},
+  {id: 'espejo', nombre: 'no solo… sino', re: `${B}no (?:solo|solamente|únicamente)${B}[^.;:]{2,90}${B}sino${B}|${B}no (?:es|son|se trata de) [^.;:,]{2,60}, sino${B}`,
+    dice: 'Di de una vez lo que sí es.'},
+  {id: 'conector', nombre: 'conector de más', re: `${B}(?:asimismo|cabe (?:destacar|mencionar|señalar|resaltar)(?: que)?|en (?:este|ese) sentido|vale la pena (?:destacar|mencionar)|sin lugar a dudas|en (?:resumen|conclusión|definitiva)|de igual manera)${B}`,
+    dice: 'No aporta. Bórralo y empieza por el dato.'},
+  {id: 'metodo', nombre: 'cuenta cómo se hizo la nota', re: `${B}lo que sigue sale${B}|${B}el dato sale de${B}|${B}Mercado (?:no encontró|revisó|no pudo)${B}|${B}en est[ea] (?:nota|artículo)${B}`,
+    dice: 'No expliques cómo hiciste la nota. Cuenta el hecho.'},
+];
+const PENDIENTE_DE = `${B}(?:no (?:se )?(?:ha|han)|aún no|todavía no|por el momento|hasta el momento|falta por|no existe)${B}`;
+// Coincidencias de una regla en un texto, sin contar lo que va dentro de una cita.
+function busca(f, t) {
+  const citas = [...t.matchAll(/«[^»]*»|“[^”]*”|"[^"]*"/g)].map(m => [m.index, m.index + m[0].length]);
+  return [...t.matchAll(re(f.re, 'gi'))].filter(m => !citas.some(([a, b]) => m.index >= a && m.index < b));
+}
+// [{id, nombre, texto, n, dice}] · texto es el trozo de la nota que hay que mirar
+function redaccion(titulo, h, u) {
+  const bl = bloques(h), r = [], cuerpo = bl.filter(([k]) => k === 'p' || k === 'li').map(([, t]) => t), vac = new Set(u.vacios);
+  const prosa = bl.filter(([k, t]) => k === 'p' && palabras(t).length >= 20).map(([, t]) => t);
+  if (prosa.length >= 4 && vac.has(prosa[1])) r.push({id: 'segundo', nombre: 'segundo párrafo sin dato', texto: prosa[1], n: 1, dice: 'El segundo párrafo no trae nada nuevo. Pon ahí el segundo dato más importante de la nota.'});
+  const fin = prosa.at(-1);
+  if (prosa.length >= 4 && vac.has(fin) && !hay(PENDIENTE_DE, fin, 'i')) r.push({id: 'cierre', nombre: 'cierre sin dato', texto: fin, n: 1, dice: 'La nota cierra con una reflexión o un consejo. Termina con un dato o con lo que falta por saber. Si no lo tienes, quita ese párrafo.'});
+  const cortes = [...h.matchAll(re(`(${W}+)<(?:strong|b)(?:\\s[^>]*)?>(${W}+)|(${W}+)</(?:strong|b)>(${W}+)`, 'g'))].map(m => (m[1] ?? m[3]) + (m[2] ?? m[4]));
+  if (cortes.length) r.push({id: 'negrilla', nombre: 'negrilla cortada', texto: desc(cortes[0]), n: cortes.length, dice: 'La negrilla corta la palabra. Selecciónala completa.'});
+  for (const f of FRASES) { const m = cuerpo.flatMap(t => busca(f, t)); if (m.length) r.push({id: f.id, nombre: f.nombre, texto: m[0][0], n: m.length, dice: f.dice}); }
+  if (u.cifras.length >= 20 && !/<table\b/.test(h)) r.push({id: 'tabla', nombre: 'muchas cifras sin tabla', n: 1, dice: `Hay ${u.cifras.length} cifras y ninguna tabla. Pon en una tabla las que el lector va a comparar.`});
+  if (/<h[3-6]\b/i.test(h) && !/<h2\b/i.test(h)) r.push({id: 'subtitulos', nombre: 'subtítulos sin H2', n: 1, dice: 'Los subtítulos principales van en H2. Aquí todos son H3.'});
+  const L = [...titulo].length;
+  if (L < 79 || L > 100) r.push({id: 'largo', nombre: `título de ${L} caracteres`, n: 1, dice: `El título tiene ${L} caracteres. La meta es de 85 a 100.` + (L < 79 ? ' Súmale el dato o la consecuencia.' : '')});
+  return r;
+}
+return {bloques, revisar, redaccion, busca, FRASES, limpio, MIN_FUENTES};
+})();
+</script>
+<script>
+const $ = id => document.getElementById(id), T = $('titulo'), E = $('texto');
+let revisada = false, tocado = false, ultimo = null, reloj; const respuestas = new Map();
+document.execCommand('defaultParagraphSeparator', false, 'p');
+
+// Rehace lo pegado con etiquetas limpias: sin estilos, imágenes ni código de otras páginas.
+const BLOQUES = new Set('P DIV SECTION ARTICLE HEADER MAIN FOOTER ASIDE NAV UL OL LI BLOCKQUOTE DETAILS SUMMARY FIGURE H1 H2 H3 H4 H5 H6'.split(' '));
+const FUERA = new Set('SCRIPT STYLE SVG IFRAME NOSCRIPT FIGCAPTION IMG META TITLE LINK VIDEO AUDIO OBJECT TEMPLATE INPUT BUTTON SELECT TEXTAREA'.split(' '));
+function limpiar(html) {
+  const raiz = document.createElement('div'), pila = []; let actual = null, tipo = 'p', lista = 'ul';
+  const destino = () => {
+    if (!actual) {
+      actual = document.createElement(tipo); let base = raiz;
+      if (tipo === 'li') { base = raiz.lastElementChild; if (!base || base.localName !== lista) raiz.append(base = document.createElement(lista)); }
+      base.append(actual);
+    }
+    let d = actual;
+    for (const w of pila) { let u = d.lastChild; if (!u || u._w !== w) { u = document.createElement(w.tag); u._w = w; if (w.href) u.href = w.href; d.append(u); } d = u; }
+    return d;
+  };
+  const envuelve = n => {
+    const s = n.getAttribute('style') || '', g = /font-weight:\s*(bold|[6-9]00)/i.test(s), normal = /font-weight:\s*(normal|400)/i.test(s), r = [];
+    if ((/^(B|STRONG)$/.test(n.tagName) && !normal) || g) r.push({tag: 'strong'});
+    if (/^(I|EM)$/.test(n.tagName) || /font-style:\s*italic/i.test(s)) r.push({tag: 'em'});
+    if (n.tagName === 'A' && /^https?:/i.test(n.getAttribute('href') || '')) r.push({tag: 'a', href: n.getAttribute('href')});
+    return r;
+  };
+  const anda = n => {
+    if (n.nodeType === 3) { const s = n.data.replace(/\s+/g, ' '); if (s.trim() || (actual && s)) destino().append(s); return; }
+    if (n.nodeType !== 1 || FUERA.has(n.tagName.toUpperCase())) return;
+    if (n.tagName === 'BR') { actual = null; return; }
+    if (n.tagName === 'TABLE') {
+      const t = document.createElement('table'), b = t.createTBody();
+      for (const f of n.rows) { const tr = b.insertRow(); for (const c of f.cells) { const x = document.createElement(c.localName); x.textContent = c.textContent.replace(/\s+/g, ' ').trim(); tr.append(x); } }
+      raiz.append(t); actual = null; return;
+    }
+    if (BLOQUES.has(n.tagName)) {
+      const antes = tipo, antesL = lista;
+      if (/^H[1-6]$/.test(n.tagName)) tipo = {H1: 'h2', H2: 'h2', H3: 'h3'}[n.tagName] || 'h4';
+      else if (n.tagName === 'LI') tipo = 'li'; else if (/^[UO]L$/.test(n.tagName)) lista = n.localName; else if (tipo !== 'li') tipo = 'p';
+      actual = null; n.childNodes.forEach(anda); actual = null; tipo = antes; lista = antesL; return;
+    }
+    const w = envuelve(n); pila.push(...w); n.childNodes.forEach(anda); pila.length -= w.length;
+  };
+  new DOMParser().parseFromString(html, 'text/html').body.childNodes.forEach(anda);
+  raiz.querySelectorAll('p,li,h2,h3,h4').forEach(x => { if (!x.textContent.trim()) x.remove(); });
+  return raiz;
+}
+const escapa = s => s.replace(/[&<>]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;'})[c]);
+const desdeTexto = s => limpiar((/<\/(p|h[1-6]|strong|a|li)>|<!-- wp:/i.test(s) ? s : escapa(s)).replace(/\r?\n/g, '<br>'));
+const enPlano = raiz => [...raiz.querySelectorAll('p,li,h2,h3,h4,tr')].map(x => (x.localName === 'li' ? '- ' : '') + (x.localName === 'tr' ? [...x.cells].map(c => c.textContent).join(' | ') : x.textContent.replace(/\s+/g, ' ').trim())).filter(Boolean).join('\n\n');
+const estaVacio = () => !E.textContent.trim();
+
+E.addEventListener('paste', e => {
+  e.preventDefault();
+  const h = e.clipboardData.getData('text/html'), s = e.clipboardData.getData('text/plain'), codigo = /<!-- wp:|<\/p>/i.test(s);
+  let r = h && !codigo ? limpiar(h) : desdeTexto(s);
+  // Si el formato pegó los párrafos entre sí, manda el texto plano, que sí trae los saltos de línea.
+  if (h && s.split(/\n/).filter(x => x.trim()).length >= 2 * r.querySelectorAll('p,li,h2,h3,h4,tr').length) r = desdeTexto(s);
+  if (!r.childNodes.length) return;
+  if (estaVacio()) { E.replaceChildren(...r.childNodes); cambio(); }
+  else if (r.childNodes.length === 1 && r.firstChild.localName === 'p') document.execCommand('insertText', false, r.textContent);
+  else document.execCommand('insertHTML', false, r.innerHTML);
+});
+E.addEventListener('drop', e => e.preventDefault());
+for (const ev of ['copy', 'cut']) E.addEventListener(ev, e => {     // sin esto, el fondo rojo se iría pegado al CMS
+  const s = getSelection(); if (!s.rangeCount || s.isCollapsed) return;
+  const d = document.createElement('div'); d.append(s.getRangeAt(0).cloneContents()); const r = limpiar(d.innerHTML);
+  e.clipboardData.setData('text/html', r.innerHTML); e.clipboardData.setData('text/plain', r.childNodes.length > 1 ? enPlano(r) : s.toString()); e.preventDefault();
+  if (ev === 'cut') document.execCommand('delete');
+});
+
+function cambio() {
+  tocado = true; E.classList.toggle('vacio', estaVacio());
+  if (!E.firstElementChild) { const p = document.createElement('p'); p.append(...(E.childNodes.length ? E.childNodes : [document.createElement('br')])); E.replaceChildren(p); getSelection().selectAllChildren(p); getSelection().collapseToEnd(); }
+  $('err-texto').hidden = true; $('aviso').textContent = '';
+  if (revisada) { clearTimeout(reloj); reloj = setTimeout(pinta, 350); }
+}
+E.addEventListener('input', cambio);
+T.addEventListener('input', () => { tocado = true; $('err-titulo').hidden = true; if (revisada) { clearTimeout(reloj); reloj = setTimeout(pinta, 350); } });
+$('valor').addEventListener('input', () => { tocado = true; if (ultimo) total(); });
+
+const sello = (id, clase, texto) => { $(id).className = 'sello ' + clase; $(id).textContent = texto; };
+const linea = (texto, clase = '') => { const p = document.createElement('p'); p.className = clase; p.textContent = texto; return p; };
+const clave = p => p + '\n' + ultimo.entrada;       // si cambia el primer párrafo, la respuesta se pide otra vez
+
+// Lleva a un lugar del texto y lo deja seleccionado. Si hay varios, cada toque pasa al que sigue después del cursor.
+function lleva(sitios) {
+  const rango = x => { if (x instanceof Range) return x.cloneRange(); const g = document.createRange(); g.selectNodeContents(x); g.collapse(false); return g; };
+  const sel = getSelection(), aqui = sel.rangeCount && E.contains(sel.anchorNode) ? sel.getRangeAt(0) : null;
+  const x = (aqui && sitios.find(y => rango(y).compareBoundaryPoints(Range.START_TO_START, aqui) > 0)) || sitios[0], g = rango(x);
+  (x instanceof Range ? x.startContainer.parentElement : x).scrollIntoView({block: 'center'});
+  E.focus({preventScroll: true}); const s = getSelection(); s.removeAllRanges(); s.addRange(g);
+}
+// Rangos del texto donde salta una regla, aunque la frase cruce negrillas o enlaces.
+function rangos(f) {
+  const r = [];
+  for (const el of E.querySelectorAll('p,li')) {
+    const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), n = []; let t = '';
+    while (w.nextNode()) { n.push([t.length, w.currentNode]); t += w.currentNode.data.replace(/\u00a0/g, ' '); }
+    if (/^\s*(?:Te puede interesar|Lee también|Lea también|Foto|Fuentes?\s*:)/.test(t)) continue;
+    const en = i => { const [a, x] = n.findLast(([a]) => a <= i); return [x, i - a]; };
+    for (const m of R.busca(f, t)) { const g = document.createRange(); g.setStart(...en(m.index)); const [x, o] = en(m.index + m[0].length - 1); g.setEnd(x, o + 1); r.push(g); }
+  }
+  return r;
+}
+const letra = c => /[\p{L}\p{N}_]/u.test(c || '');
+function cortadas() {
+  const r = [];
+  for (const b of E.querySelectorAll('strong,b')) {
+    const a = b.previousSibling, d = b.nextSibling;
+    if ((a?.nodeType === 3 && letra(a.data.at(-1)) && letra(b.textContent[0])) || (d?.nodeType === 3 && letra(d.data[0]) && letra(b.textContent.at(-1)))) { const g = document.createRange(); g.selectNodeContents(b); r.push(g); }
+  }
+  return r;
+}
+function punto(texto, trozo, sitios, resto = 0) {
+  const li = document.createElement('li');
+  if (trozo) { const b = document.createElement('span'); b.className = 'trozo'; b.textContent = `«${trozo}»`; li.append(b, resto ? ` y ${resto} más. ` : '. '); }
+  li.append(texto + ' ');
+  if (sitios?.length) { const b = document.createElement('button'); b.type = 'button'; b.className = 'ver'; b.textContent = 'Ver'; b.setAttribute('aria-label', 'Ver en el texto: ' + (trozo || texto)); b.onclick = () => lleva(sitios); li.append(b); }
+  return li;
+}
+
+function pinta() {
+  if (estaVacio() || !T.value.trim()) return;
+  const u = ultimo = R.revisar(T.value.trim(), E.innerHTML), malos = new Set(u.vacios), n = u.fuentes.length, k = u.vacios.length;
+  u.redaccion = R.redaccion(T.value.trim(), E.innerHTML, u);
+  for (const p of E.querySelectorAll('p,div')) { const m = R.bloques(p.outerHTML).some(([t, x]) => t === 'p' && malos.has(x)); p.classList.toggle('falta', m); if (!m && !p.classList.length) p.removeAttribute('class'); }
+  $('rot-texto').textContent = k ? `Párrafos que necesitan un dato: ${k}` : 'Texto de la nota';
+  sello('s-fuentes', u.estados.Fuentes, n >= R.MIN_FUENTES ? `Fuentes: ${n}` : `Fuentes: ${n} de ${R.MIN_FUENTES}`);
+  sello('s-datos', u.estados.Datos, u.prosa ? `Sin dato: ${k} de ${u.prosa}` : 'Sin párrafos');
+  $('caja-fuentes').hidden = !n; $('d-fuentes').textContent = u.fuentes.join(' · ');
+  // redacción
+  const parrafo = t => [...E.querySelectorAll('p,div')].filter(p => R.bloques(p.outerHTML).some(([, x]) => x === t)).slice(-1), marcas = [];
+  $('estilo').replaceChildren(...u.redaccion.map(a => {
+    const f = R.FRASES.find(x => x.id === a.id), sitios = f ? rangos(f) : a.id === 'negrilla' ? cortadas() : a.id === 'segundo' || a.id === 'cierre' ? parrafo(a.texto) : [];
+    if (f || a.id === 'negrilla') marcas.push(...sitios);
+    return punto(a.dice, f || a.id === 'negrilla' ? a.texto : '', sitios, a.n - 1);
+  }));
+  $('caja-estilo').hidden = !u.redaccion.length;
+  if (window.Highlight && CSS.highlights) CSS.highlights.set('redaccion', new Highlight(...marcas));
+  // preguntas sobre el título
+  const caja = $('preguntas'); caja.replaceChildren();
+  if (u.titulo.some(x => x[0] === 'PENDIENTE')) caja.append(linea('Tu primer párrafo: ' + u.entrada, 'cita'));
+  for (const [e, p] of u.titulo) {
+    if (e !== 'PENDIENTE') continue;
+    const d = document.createElement('div'); d.className = 'resp'; d.setAttribute('role', 'group'); d.setAttribute('aria-label', `¿El primer párrafo responde «${p}»?`);
+    for (const v of ['Sí', 'No']) { const b = document.createElement('button'); b.type = 'button'; b.className = 'chico'; b.textContent = v; b.setAttribute('aria-pressed', respuestas.get(clave(p)) === v);
+      b.onclick = () => { respuestas.set(clave(p), v); d.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); total(); }; d.append(b); }
+    caja.append(linea(`Tu título promete «${p}». ¿El primer párrafo ya lo responde?`), d);
+  }
+  total();
+}
+
+function total() {
+  const u = ultimo, n = u.fuentes.length, k = u.vacios.length, preg = u.titulo.filter(x => x[0] === 'PENDIENTE').map(x => x[1]);
+  const no = preg.filter(p => respuestas.get(clave(p)) === 'No'), faltan = preg.filter(p => !respuestas.get(clave(p))).length;
+  const rojos = u.titulo.filter(x => x[0] === 'ROJO').map(x => x[2]), mal = rojos.length + no.length;
+  const et = mal >= 2 ? 'ROJO' : mal ? 'AMARILLO' : faltan ? 'PENDIENTE' : 'VERDE';
+  sello('s-titulo', et, mal ? 'Título sin responder' : faltan ? 'Título: responde abajo' : 'Título: bien');
+  // lo que cambia el resultado, en el orden en que conviene arreglarlo
+  const L = [...rojos.map(m => punto(m + ' Súbelo al primer párrafo.')), ...no.map(p => punto(`El título promete «${p}» y el lector no lo encuentra al empezar. Súbelo al primer párrafo.`))];
+  if (n < R.MIN_FUENTES) L.push(punto(n ? `Solo citas una fuente: ${u.fuentes[0]}. Busca otra con nombre y pon qué dato da.` : 'No dices de dónde sale la información. Pon dos fuentes con nombre y qué dato da cada una.'));
+  if (!u.prosa) L.push(punto('No hay párrafos de 20 palabras o más. Pega la nota completa.'));
+  else if (k > u.tope) L.push(punto(`${k} de ${u.prosa} párrafos no dicen nada concreto. Arregla los marcados en rojo hasta que queden ${u.tope} o menos.`, '', [...E.querySelectorAll('.falta')]));
+  else if (!u.cifras.length) L.push(punto('La nota no trae ninguna cifra. Pon al menos una.'));
+  $('primero').replaceChildren(...L); $('caja-primero').hidden = !L.length;
+  const todos = [u.estados.Fuentes, u.estados.Datos, et], espera = faltan || !$('valor').value.trim();
+  const f = todos.includes('ROJO') ? ['ROJO', 'Falta trabajo'] : todos.includes('AMARILLO') ? ['AMARILLO', 'Casi lista'] : espera ? ['PENDIENTE', 'Faltan tus respuestas'] : ['VERDE', 'Pasa la revisión'];
+  sello('s-total', ...f); $('aviso2').textContent = ''; return f[1];
+}
+
+$('revisar').onclick = () => {
+  const a = !T.value.trim(), b = estaVacio(); $('err-titulo').hidden = !a; $('err-texto').hidden = !b;
+  if (a || b) { (a ? T : E).focus(); return; }
+  clearTimeout(reloj); revisada = true; $('antes').hidden = true; $('despues').hidden = false; $('copiar-texto').hidden = false; $('revisar').textContent = 'Revisar otra vez';
+  pinta(); const k = ultimo.vacios.length;
+  $('aviso').textContent = `Revisada: ${k === 1 ? '1 párrafo marcado' : k + ' párrafos marcados'}.`;
+  if (matchMedia('(max-width:860px)').matches) $('panel').scrollIntoView();
+};
+async function copia(texto, html) {
+  let listo = false;
+  const pon = e => { e.clipboardData.setData('text/plain', texto); if (html) e.clipboardData.setData('text/html', html); e.preventDefault(); e.stopImmediatePropagation(); listo = true; };
+  document.addEventListener('copy', pon, true); try { document.execCommand('copy'); } catch {} document.removeEventListener('copy', pon, true);
+  if (!listo) try {        // navegadores que no disparan «copy» sin selección: se copia igual, con enlaces y negritas
+    const b = {'text/plain': new Blob([texto], {type: 'text/plain'})}; if (html) b['text/html'] = new Blob([html], {type: 'text/html'});
+    await navigator.clipboard.write([new ClipboardItem(b)]); listo = true;
+  } catch {}
+  return listo;
+}
+const NO_COPIO = 'No se pudo copiar. Selecciónalo y cópialo a mano.';
+$('copiar-texto').onclick = async () => { const r = limpiar(E.innerHTML), ok = await copia(enPlano(r), r.innerHTML); if (ok) tocado = false; $('aviso').textContent = ok ? 'Texto copiado, sin las marcas rojas. Las fotos y los videos no van incluidos.' : NO_COPIO; };
+function resumen() {
+  const u = ultimo, L = [`Nota: ${T.value.trim()}`, `Resultado: ${total()}`, `Fuentes con nombre: ${u.fuentes.length}${u.fuentes.length ? ` (${u.fuentes.join(', ')})` : ''}`, `Párrafos sin dato: ${u.vacios.length} de ${u.prosa}`];
+  for (const [e, p, m] of u.titulo) { if (e === 'ROJO') L.push(m); if (e === 'PENDIENTE') L.push(`El primer párrafo responde «${p}»: ${(respuestas.get(clave(p)) || 'sin responder').toLowerCase()}`); }
+  if (u.redaccion.length) L.push(`Redacción por mejorar: ${u.redaccion.map(a => a.nombre + (a.n > 1 ? ` (${a.n})` : '')).join(', ')}`);
+  return [...L, `Qué trae que no esté en Google: ${$('valor').value.trim() || 'sin responder'}`].join('\n');
+}
+$('copiar-resultado').onclick = async () => { clearTimeout(reloj); pinta(); const ok = await copia(resumen()); $('aviso2').textContent = ok ? 'Resultado copiado.' : NO_COPIO; };
+addEventListener('beforeunload', e => { if (tocado && !estaVacio()) e.preventDefault(); });
+</script>
+</body>
+</html>
