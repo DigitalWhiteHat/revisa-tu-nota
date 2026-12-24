@@ -286,7 +286,9 @@ function redaccion(titulo, h, u) {
   if (cortes.length) r.push({id: 'negrilla', nombre: 'negrilla cortada', texto: desc(cortes[0]), n: cortes.length, dice: 'La negrilla corta la palabra. Selecciónala completa.'});
   for (const f of FRASES) { const m = cuerpo.flatMap(t => busca(f, t)); if (m.length) r.push({id: f.id, nombre: f.nombre, texto: m[0][0], n: m.length, dice: f.dice}); }
   if (u.cifras.length >= 20 && !/<table\b/.test(h)) r.push({id: 'tabla', nombre: 'muchas cifras sin tabla', n: 1, dice: `Hay ${u.cifras.length} cifras y ninguna tabla. Pon en una tabla las que el lector va a comparar.`});
-  if (/<h[3-6]\b/i.test(h) && !/<h2\b/i.test(h)) r.push({id: 'subtitulos', nombre: 'subtítulos sin H2', n: 1, dice: 'Los subtítulos principales van en H2. Aquí todos son H3.'});
+  const niveles = [...h.matchAll(/<h([2-6])\b/gi)].map(m => m[1]).join('');
+  if (niveles && !niveles.includes('2')) r.push({id: 'subtitulos', nombre: 'subtítulos en H3', n: 1, dice: 'Los subtítulos principales van en H2. Aquí ninguno lo es.'});
+  else if (/^23{3,}$/.test(niveles)) r.push({id: 'subtitulos', nombre: 'subtítulos en H3', n: 1, dice: `Solo el primer subtítulo está en H2 y los otros ${niveles.length - 1} quedaron en H3. Si son del mismo nivel, ponlos todos en H2.`});
   const L = [...titulo].length;
   if (L < 79 || L > 100) r.push({id: 'largo', nombre: `título de ${L} caracteres`, n: 1, dice: `El título tiene ${L} caracteres. La meta es de 85 a 100.` + (L < 79 ? ' Súmale el dato o la consecuencia.' : '')});
   return r;
@@ -429,7 +431,7 @@ function pinta() {
   // redacción
   const parrafo = t => [...E.querySelectorAll('p,div')].filter(p => R.bloques(p.outerHTML).some(([, x]) => x === t)).slice(-1), marcas = [];
   $('estilo').replaceChildren(...u.redaccion.map(a => {
-    const f = R.FRASES.find(x => x.id === a.id), sitios = f ? rangos(f) : a.id === 'negrilla' ? cortadas() : a.id === 'segundo' || a.id === 'cierre' ? parrafo(a.texto) : [];
+    const f = R.FRASES.find(x => x.id === a.id), sitios = f ? rangos(f) : a.id === 'negrilla' ? cortadas() : a.id === 'segundo' || a.id === 'cierre' ? parrafo(a.texto) : a.id === 'subtitulos' ? [...E.querySelectorAll('h3,h4')] : [];
     if (f || a.id === 'negrilla') marcas.push(...sitios);
     return punto(a.dice, f || a.id === 'negrilla' ? a.texto : '', sitios, a.n - 1);
   }));
