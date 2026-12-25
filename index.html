@@ -34,7 +34,7 @@ textarea{resize:vertical}
 #texto h2{font-size:24px}#texto h3{font-size:20px}#texto h4{font-size:18px}
 #texto table{border-collapse:collapse;margin:0 0 18px;font:14px/1.5 var(--uso)}
 #texto td,#texto th{border:1px solid var(--linea);padding:6px 10px;text-align:left;vertical-align:top}
-#texto a{color:inherit;text-underline-offset:3px}
+#texto a{color:#1a5fa8;text-underline-offset:3px;cursor:pointer}
 #texto .falta,#texto .mejora{border-left:3px solid var(--rojo);padding:10px 14px;background:var(--rojo-f);scroll-margin:90px}
 #texto .mejora{border-left-color:#c98a00;background:var(--amar-f)}
 #texto li.falta,#texto li.mejora{list-style-position:inside}
@@ -44,6 +44,13 @@ textarea{resize:vertical}
 .caja-aviso p{margin:4px 0 0;color:var(--amar)}.caja-aviso p.rojo{color:var(--rojo)}
 .bien{font-size:13px;line-height:1.4;padding:1px 8px;margin-left:4px;color:var(--texto);background:#fff}
 .punto .bien{margin:4px 0 0 8px;padding:3px 10px}
+#enlazar{position:absolute;z-index:2;width:max-content;max-width:100%;background:#fff;border:1px solid var(--borde);border-radius:3px;box-shadow:0 2px 8px rgba(0,0,0,.16);padding:6px;font:14px/1.4 var(--uso)}
+#enlazar button{padding:6px 12px;font-size:13px}#en-abrir{display:block;border:0}#enlazar:has(#en-abrir:not([hidden])){padding:0}
+#en-ver,#en-campo{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+#en-ir{color:var(--azul);font-weight:600;padding:0 8px;overflow-wrap:anywhere;text-underline-offset:3px}
+#en-campo{width:460px;max-width:100%}#en-campo label{flex:1 0 100%;margin:0;font-size:13px;overflow-wrap:anywhere}
+#en-url{flex:1 1 200px;min-width:0;font:inherit;border:1px solid var(--borde);border-radius:3px;padding:6px 10px}#en-url:focus{outline:2px solid var(--azul);outline-offset:0;border-color:var(--azul)}
+#en-mal{flex:1 0 100%;margin:0;font-size:13px}
 #leyenda{margin:-2px 0 8px}
 .botones{display:flex;flex-wrap:wrap;gap:12px;margin-top:16px;align-items:center}
 button{font:600 14px/1.4 var(--uso);border:1px solid var(--borde);background:#fff;color:var(--tinta);border-radius:3px;padding:11px 18px;cursor:pointer;transition:background-color .15s,border-color .15s}
@@ -93,11 +100,12 @@ footer{padding-top:32px;padding-bottom:48px}
 footer p{border-top:1px solid var(--linea);padding-top:16px;font-size:14px}
 [hidden]{display:none!important}
 ::highlight(redaccion){background-color:#ffe08a;color:#000}
+::highlight(enlace){background-color:#cfe3f8;color:#000}
 @media (max-width:920px){
   main{grid-template-columns:minmax(0,1fr);gap:28px}#panel{position:static;max-height:none}.cabeza{position:static}
   header,main,footer{padding-left:16px;padding-right:16px}header{padding-top:22px;padding-bottom:18px}
   .marca{height:54px}.marca svg{height:25px}h1{font-size:28px}
-  #titulo{font-size:22px;padding:10px 12px}#texto{font-size:17px;padding:14px 12px;min-height:300px}button{min-height:44px}.ver,.chico,.bien{min-height:36px}
+  #titulo{font-size:22px;padding:10px 12px}#texto{font-size:17px;padding:14px 12px;min-height:300px}button{min-height:44px}.ver,.chico,.bien{min-height:36px}#en-url{min-height:44px;font-size:16px;flex-basis:100%}
 }
 @media (prefers-reduced-motion:reduce){button,#barra i{transition:none}}
 </style>
@@ -115,7 +123,13 @@ footer p{border-top:1px solid var(--linea);padding-top:16px;font-size:14px}
     <p class="error" id="err-titulo" role="alert" hidden>Escribe el título de la nota.</p>
     <div class="rotulo" id="rot-texto">Texto de la nota</div>
     <p class="aviso" id="leyenda" hidden>Corrige cada aviso. Si uno no aplica, toca «Está bien así».</p>
-    <div id="lienzo"><div id="texto" class="vacio" contenteditable="true" role="textbox" aria-multiline="true" aria-labelledby="rot-texto" spellcheck="true"><p><br></p></div><div id="notas" role="group" aria-label="Avisos de la nota"></div></div>
+    <div id="lienzo"><div id="texto" class="vacio" contenteditable="true" role="textbox" aria-multiline="true" aria-labelledby="rot-texto" spellcheck="true"><p><br></p></div><div id="notas" role="group" aria-label="Avisos de la nota"></div>
+      <form id="enlazar" aria-label="Enlace" novalidate hidden>
+        <button type="button" id="en-abrir">Poner enlace</button>
+        <div id="en-ver"><a id="en-ir" target="_blank" rel="noopener noreferrer"></a><button type="button" id="en-cambiar">Cambiar</button><button type="button" id="en-quitar">Quitar</button></div>
+        <div id="en-campo"><label for="en-url" id="en-que"></label><input id="en-url" type="text" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Pega aquí la dirección"><button class="fuerte">Listo</button><button type="button" id="en-no">Cancelar</button>
+          <p class="error" id="en-mal" role="alert" hidden>Esa dirección no sirve. Cópiala completa desde el navegador.</p></div>
+      </form></div>
     <p class="error" id="err-texto" role="alert" style="margin:8px 0 0" hidden>Pega el texto de la nota.</p>
     <div class="botones">
       <button type="button" class="fuerte" id="revisar">Revisar</button>
@@ -349,6 +363,17 @@ rnn.com.do colorvision.com.do antena7.com.do elnacional.com.do dominicantoday.co
 const REMITE = `${B}(?:la entidad|el organismo|la institución|la empresa|la compañía|el (?:informe|documento|estudio|reporte|comunicado|decreto|boletín)|la (?:ley|resolución|encuesta|investigación|cuenta|plataforma)|${VERBOS})${B}`;
 const VAGA_T = `${B}(?:recientemente|próximamente|hace (?:poco|unos días|unas semanas)|en los (?:últimos|próximos) (?:días|meses)|en las (?:últimas|próximas) semanas)${B}`;
 const GRANDE = `${B}(?:sin precedentes|un[oa] de l[oa]s (?:\\p{L}+ ){0,3}más \\p{L}+)`;
+// «El más grande del mundo», «por primera vez en la historia», «cifra récord»: piden quién lo dice.
+const LUGAR_MAX = '(?:(?:de|del|en) (?:la |el |toda |todo )?(?:historia|mundo|país|planeta|región|Caribe|América Latina|Latinoamérica|Centroamérica|continente|hemisferio|isla|República Dominicana|todos los tiempos))';
+const MAXIMO = `${B}(?:(?:el|la|los|las) (?:\\p{Ll}+ ){0,3}(?:más|menos) \\p{Ll}{3,}(?: \\p{Ll}+){0,2} ${LUGAR_MAX}|(?:el|la|los|las) (?:mayor|mejor|peor|únic[oa]|primer[oa]?)(?:e?s)? (?:\\p{Ll}+ ){1,3}${LUGAR_MAX}|por primera vez en la historia|(?:cifra|marca|nivel|número|venta|máximo)s? (?:récord|históric[oa])s?|récord histórico)${B}`;
+// «Este jueves», «la próxima semana»: a los pocos días el lector no sabe cuál es. Con el número al lado no se marca.
+const DIA_SUELTO = `${B}(?:ayer|anoche|(?:desde|hasta|para) mañana(?! en la)|mañana (?:${DIAS.join('|')})|hoy(?= a las|,? (?:${DIAS.join('|')})${B})|(?:este|el próximo|el pasado) (?:${DIAS.join('|')})|el (?:${DIAS.join('|')}) (?:próximo|pasado|que viene)|la (?:próxima|pasada) semana|la semana (?:próxima|pasada|que viene)|el (?:próximo|pasado) mes|el mes (?:próximo|pasado|que viene))${B}`;
+const CON_DIA = `\\d{1,2}(?:º|°)?(?: (?:y|al|a|o) \\d{1,2})? de (?:${MESES})|(?:${DIAS.join('|')}),? \\d{1,2}${B}`;
+const MAX_ENTRADA = 280;      // tres renglones en la página
+const LARGA = n => `tiene ${n} caracteres y se ve de más de tres renglones. Déjalo en ${MAX_ENTRADA} o menos: el hecho y la respuesta al título. Lo demás va abajo.`;
+// Lo que promete el título y qué subtítulo lo contestaría.
+const PROMESAS = [['qué hacer', 'hacer|debes?|cómo|evit|prote|prepar|cuid|recomend|pasos|consej'], ['cómo', 'cómo|pasos|así|guía|proceso|forma|manera|funci'], ['por qué', 'por qué|raz[oó]n|motiv|causa|origen|qué provoc|impuls'], ['cuánt[oa]s?', 'cuánt|precio|cost|cifra|tarifa|monto|\\d|número'],
+  ['cuándo', 'cuándo|fecha|día|calendario|horario|hora|plazo|desde|hasta|\\d'], ['a qué hora', 'hora|cuándo|agenda|programa'], ['dónde', 'dónde|lugar|ver|canal|transmi|sede|punto|ruta|mapa|región|regiones|actividad'], ['quién(?:es)?', 'quién|finalist|nomin|elegid|protagon|elenco|equipo|benefici|requisit|países']];
 const ADORNO = `${B}(?:radiografía|termómetro|hoja de ruta|punta del iceberg|en el corazón de|se erige|un nuevo capítulo|a la vanguardia|lo que refleja|ponen? de manifiesto|marca un hito|(?:ante|frente a|en) este (?:panorama|escenario|contexto))${B}|${B}más allá de (?:los|las|la|el|su|sus) [^.,;]{3,60},`;
 const RASTRO = /cambiar el tamaño de fuente|tamaño: medio|texto base|(?:material|información) proporcionad[oa]|título sugerido|meta ?descripción|palabra clave (?:principal|objetivo)|lorem ipsum|(?:claro, )?aquí tienes|\*\*[^*]+\*\*|^#{2,4} \p{L}|\[(?:insertar|completar|link|enlace|foto)[^\]]*\]|oaicite|contentReference|turn\d+search/imu;
 const SIGLAS = new Set(`ABC ACH AFP AILA ANSES API ASEAN BBC BCRD BHD BID BMW CBS CDN CEO CES CIA CNBC CNN COE COVID DGII DNI DVD EEUU EFE ESPN ETA FAA FBI FIFA FMI FOTO FTC GLP GPS GTA HBO HTTPS IBM IDAC IEET IKEA IMAX INDOTEL INTEC INTRANT ITBIS IVA JCE JFK JPEG KFC LATAM LED LEGO LIDOM LVMH MAP MGM MICM MINERD MIREX MLB MOREE MSC MVP NASA NBA NBC NFL NOW NYPD OEA OLED OMS OMSA ONU OPS PDF PIB PIN PLD PNG POP PRM RAM RED RNC SARS SEC SHEIN SIN SMS SUNY SUV TIC TSS UASD UCI UEFA UNESCO UNICEF UNTIL UPS URL USA USB USD USGS UTC VAR VIP WAPA WBC WHOOP WIFI XXI ÚLTIMO`.split(' '));
@@ -381,7 +406,7 @@ const LECTOR = [
 
 function hondo(titulo, h, u, hoy = new Date()) {
   const bl = bloques(h), cuerpo = bl.filter(([k]) => k === 'p' || k === 'li').map(([, t]) => t), todo = bl.map(([, t]) => t).join('\n'), r = [], vac = new Set(u.vacios);
-  const pp = bl.filter(([k]) => k === 'p').map(([, t]) => t), prosa = pp.filter(t => palabras(t).length >= 20), F = cuerpo.flatMap(frases), con = cuerpo.concat(titulo);
+  const pp = bl.filter(([k]) => k === 'p').map(([, t]) => t), prosa = pp.filter(t => palabras(t).length >= 20), F = cuerpo.flatMap(frases), con = cuerpo.concat(titulo), callada = t => t.replace(/«[^»]*»|“[^”]*”|"[^"]*"/g, m => ' '.repeat(m.length));      // callada: sin lo que va entre comillas
   const pon = (grupo, id, nombre, ver, dice) => { ver = [...new Set(ver)]; if (ver.length) r.push({grupo, id, nombre, n: ver.length, ver, dice: typeof dice === 'function' ? dice(ver) : dice}); };
   const cita = (v, k = 3) => v.slice(0, k).map(x => `«${x}»`).join(', ') + (v.length > k ? ` y ${v.length - k} más` : '');
   const saca = (p, f = 'gi') => F.flatMap(t => [...t.matchAll(re(p, f))].map(m => m[0]));
@@ -414,7 +439,7 @@ function hondo(titulo, h, u, hoy = new Date()) {
   pon('error', 'rastro', 'texto que no es de la nota', bl.map(([, t]) => t).concat(titulo).filter(t => RASTRO.test(t)).map(t => t.match(RASTRO)[0].trim()), v => `Quedó algo que no es de la nota: ${cita(v)}. Bórralo.`);
   const A = [...h.matchAll(/<a\b[^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/gi)].map(m => { let d = ''; try { d = new URL(desc(m[1])).hostname.replace(/^www\./, ''); } catch {} return {url: m[1], d, t: limpio(m[2])}; });
   pon('error', 'medio', 'enlace a otro medio dominicano', A.filter(x => MEDIOS.has(x.d)).map(x => x.t), v => `${cita(v)} lleva a otro medio dominicano. Cítalo por su nombre, sin enlace.`);
-  if (/href="[^"]*utm_source=(?:chatgpt|openai|perplexity|copilot|gemini)/i.test(h)) pon('error', 'utm', 'enlace con código de más', ['utm_source'], 'Un enlace trae «utm_source» al final. Borra desde el signo «?» en adelante y comprueba que abre.');
+  if (/href="[^"]*utm_source=(?:chatgpt|openai|perplexity|copilot|gemini)/i.test(h)) pon('error', 'utm', 'enlace con código de más', [A.find(x => /utm_source=/i.test(x.url))?.t || 'utm_source'], 'Un enlace trae «utm_source» al final. Tócalo, elige «Cambiar» y borra desde el signo «?» en adelante. Comprueba que abre.');
 
   // ---- lo que va a buscar el lector
   const C0 = titulo + '\n' + todo, tipo = LECTOR.find(([p]) => hay(B + p, titulo, 'i'));
@@ -424,17 +449,24 @@ function hondo(titulo, h, u, hoy = new Date()) {
   if (falta.length) r.push({grupo: 'lector', id: 'lector', nombre: 'lo que busca el lector', n: falta.length, ver: falta, dice: ''});
 
   // ---- redacción
-  const f1 = frases(u.entrada)[0] || '', w1 = palabras(u.entrada).length;
+  const f1 = frases(u.entrada)[0] || '', w1 = [...u.entrada].length;
   if (f1 && (vac.has(u.entrada) || u.vacio(f1))) pon('estilo', 'arranque', 'arranque sin dato', [f1], v => `La nota abre con «${v[0].slice(0, 80)}${v[0].length > 80 ? '…' : ''}». Ahí no hay un nombre, una cifra ni una fecha. Empieza por el hecho.`);
-  if (w1 > 65) pon('estilo', 'larga1', 'primer párrafo largo', [u.entrada], `El primer párrafo tiene ${w1} palabras. Di el hecho y la cifra en dos frases y pasa el resto abajo.`);
+  if (w1 > MAX_ENTRADA) pon('estilo', 'larga1', 'primer párrafo largo', [u.entrada], 'El primer párrafo ' + LARGA(w1));
   const sec = bl.flatMap(([k, t], i) => k === 'h' && bl[i + 1]?.[0] === 'p' && vac.has(bl[i + 1][1]) ? [t] : []);
   if (sec.length > 1) pon('estilo', 'sec', 'secciones que arrancan sin dato', sec, v => `${v.length} secciones arrancan sin un dato: ${cita(v, 2)}. Empieza cada una por la respuesta.`);
-  pon('estilo', 'grande', 'grandeza sin prueba', F.filter(t => u.vacio(t) || !cifras(t).length).flatMap(t => [...t.matchAll(re(GRANDE, 'gi'))].map(m => m[0])), v => `${cita(v)}. ¿Quién lo dice o con qué cifra? Si no lo tienes, quítalo.`);
+  const trozos = h.split(/<\/p>/i), enlazado = t => trozos.some(x => /<a\b/i.test(x) && limpio(x).includes(t.slice(0, 60)));
+  const dice = t => fuentes([['p', t]], '')[0].length > 0 || hay(REMITE, t, 'i') || enlazado(t);
+  const donde = new Map(), apunta = (q, t) => { donde.set(q, [...(donde.get(q) || []), t]); return q; };      // en qué párrafo va cada uno: las mismas palabras pueden estar bien en otro
+  const conFuente = t => dice(t) || hay(SALE_DE, t), sinPrueba = cuerpo.filter((t, i) => !conFuente(t) && !(i && conFuente(cuerpo[i - 1])));
+  const maximos = sinPrueba.flatMap(t => frases(t).filter(f => !cifras(f).length && !hay(GRANDE, f, 'i')).flatMap(f => [...callada(f).matchAll(re(MAXIMO, 'gi'))].map(m => apunta(m[0], t))));
+  pon('estilo', 'grande', 'grandeza sin prueba', F.filter(t => u.vacio(t) || !cifras(t).length).flatMap(t => [...t.matchAll(re(GRANDE, 'gi'))].map(m => m[0])).concat(maximos), v => `${cita(v)}. ¿Quién lo dice o con qué cifra? Si no lo tienes, quítalo.`);
   pon('estilo', 'adorno', 'adorno', saca(ADORNO), v => `${cita(v)}. Es adorno: quítalo y empieza por el hecho.`);
   const z = prosa.map(raiz4), dura = t => cifras(t.replace(re(HORA, 'gi'), ' ')).filter(x => /[%$€]|\d{3}|\d[.,]\d/.test(x)), rep = [], pares = [];
   for (let i = 0; i < z.length; i++) for (let j = 0; j < i; j++) { const c = [...z[i]].filter(x => z[j].has(x)).length, s = c / Math.min(z[i].size, z[j].size), igual = dura(prosa[i]).some(x => dura(prosa[j]).includes(x)); if (c >= 8 && (s >= .72 || (s >= .55 && igual))) { rep.push(prosa[i]); pares.push([prosa[i], prosa[j]]); break; } }
   pon('estilo', 'repite', 'párrafo que repite otro', rep, v => `${v.length === 1 ? 'Un párrafo parece repetir' : v.length + ' párrafos parecen repetir'} algo que ya dijiste más arriba: «${v[0].slice(0, 70)}…». Quítalo o deja solo lo nuevo.`); if (rep.length) r.at(-1).pares = pares;
-  pon('estilo', 'fvaga', 'cuándo, sin fecha', saca(VAGA_T), v => `${cita(v)}. Pon la fecha.`);
+  const sueltos = cuerpo.flatMap((t, i) => hay(CON_DIA, t + ' ' + (cuerpo[i - 1] || ''), 'i') ? [] : [...callada(t).matchAll(re(DIA_SUELTO, 'gi'))].map(m => m[0]).filter(q => { const d = DIAS.find(x => q.toLowerCase().includes(x)); return !d || !hay(`${d},? \\d{1,2}${B}`, [titulo, ...cuerpo.slice(0, i)].join('\n'), 'i'); }).map(q => apunta(q, t)));
+  pon('estilo', 'fvaga', 'cuándo, sin fecha', saca(VAGA_T).concat(sueltos), v => `${cita(v)}. Pon la fecha.`);
+  for (const a of r) if (['grande', 'fvaga'].includes(a.id)) a.donde = donde;
   let w = 0, peor = 0; for (const [k, t] of bl) { if (k === 'h' || k === 'tabla') w = 0; else peor = Math.max(peor, w += palabras(t).length); }
   if (peor > 350) r.push({grupo: 'estilo', id: 'bloque', nombre: 'tramo largo sin subtítulo', n: 1, ver: [], dice: `Hay ${peor} palabras seguidas sin un subtítulo ni una tabla. Divide ese tramo.`});
   pon('estilo', 'peso', '$ sin decir de qué país', con.flatMap(t => t.match(/(?<![A-Za-z])\$\s?\d[\d.,]*\d|(?<![A-Za-z])\$\s?\d/g) || []), v => `${cita(v)}. Escribe RD$ o US$.`);
@@ -442,8 +474,6 @@ function hondo(titulo, h, u, hoy = new Date()) {
   if (sig.length < 6) pon('estilo', 'sigla', 'sigla sin explicar', sig, v => `${cita(v)}. La primera vez, escribe el nombre completo.`);
 
   // ---- antes de entregarla
-  const trozos = h.split(/<\/p>/i), enlazado = t => trozos.some(x => /<a\b/i.test(x) && limpio(x).includes(t.slice(0, 60)));
-  const dice = t => fuentes([['p', t]], '')[0].length > 0 || hay(REMITE, t, 'i') || enlazado(t);
   pon('entrega', 'sinfuente', 'párrafos con cifras que no dicen quién las da', pp.filter((t, i) => datosDe(t).length && !dice(t) && !hay(SALE_DE, t) && !(i && (dice(pp[i - 1]) || hay(SALE_DE, pp[i - 1])))), v => `${v.length === 1 ? 'Un párrafo trae cifras y no dice' : v.length + ' párrafos traen cifras y no dicen'} de dónde salen. Búscalas en el documento. Si no están, quítalas.`);
   return r;
 }
@@ -541,9 +571,9 @@ function enTexto(titulo, h, u, fondo) {
     if (!/[\d¿]/.test(t) && !pide(t).length && hay(PLANTILLA, t, 'i') && !hay(`(?<=\\p{Ll} )\\p{Lu}`, t)) pon(t, 'ambar', 'h-molde', 'No dice qué responde la sección. Escríbelo como lo preguntaría el lector.');
   });
   // 3. párrafos con dato, pero con algo que arreglar
-  const p1 = u.entrada, w1 = palabras(p1).length;
+  const p1 = u.entrada, w1 = [...p1].length;
   for (const [e, , m] of u.titulo) if (e === 'ROJO' && p1) pon(p1, 'rojo', 't' + m, m + ' Dilo aquí.');
-  if (w1 > 65) pon(p1, 'ambar', 'larga1', `Tiene ${w1} palabras. Di el hecho y la cifra en dos frases y pasa el resto abajo.`);
+  if (w1 > MAX_ENTRADA) pon(p1, 'ambar', 'larga1', 'Este párrafo ' + LARGA(w1));
   if (de('arranque').length && !vac.has(p1)) pon(p1, 'ambar', 'arranque', 'La primera frase no da ningún dato. Empieza por el hecho.');
   for (const a of de('repite')) for (const [t, otro] of a.pares || []) t === otro ? pon(t, 'rojo', 'igual', 'Este párrafo ya está más arriba, igual. Bórralo.') : pon(t, 'ambar', 'repite', `Repite lo que ya dijiste en «${corta(otro.replace(/^«/, ''))}». Deja solo lo nuevo.`);
   for (const t of pp) {
@@ -555,8 +585,8 @@ function enTexto(titulo, h, u, fondo) {
   }
   for (const a of de('sinfuente')) for (const t of a.ver) { const c = datosDe(t); if (c.length && !vac.has(t)) pon(t, 'ambar', 'sinfuente', `¿De dónde sale «${c[0]}»? Dilo en la misma frase.`); }
   // 4. errores y frases: se dicen en el párrafo donde están
-  const FR = {grande: '¿Quién lo dice o con qué cifra?', adorno: 'es adorno. Quítalo y empieza por el hecho.', fvaga: '¿Qué fecha?'};
-  for (const a of fondo) if (a.grupo === 'error' || FR[a.id]) for (const q of a.ver) for (const [k, t] of bl) if (k !== 'tabla' && t.includes(q) && !(FR[a.id] && vac.has(t) && a.id === 'fvaga')) { pon(t, a.grupo === 'error' ? 'rojo' : 'ambar', a.id, a.grupo === 'error' ? a.dice : `«${corta(q)}»: ${FR[a.id]}`); if (a.grupo === 'error') break; }
+  const FR = {grande: '¿Quién lo dice o con qué cifra?', adorno: 'es adorno. Quítalo y empieza por el hecho.', fvaga: '¿qué fecha? Escríbela con el número.'};
+  for (const a of fondo) if (a.grupo === 'error' || FR[a.id]) for (const q of a.ver) for (const [k, t] of bl) if (k !== 'tabla' && t.includes(q) && !(a.donde?.has(q) && !a.donde.get(q).includes(t)) && !(FR[a.id] && vac.has(t) && a.id === 'fvaga')) { pon(t, a.grupo === 'error' ? 'rojo' : 'ambar', a.id, a.grupo === 'error' ? a.dice : `«${corta(q)}»: ${FR[a.id]}`); if (a.grupo === 'error') break; }
   for (const f of FRASES) for (const [k, t] of bl) {
     if (k !== 'p' && k !== 'li') continue; const m = busca(f, t); if (!m.length || (f.id === 'importante' && r.some(x => x.t === t && x.id === 'vacio' && /^(?:Es un consejo|Le dices)/.test(x.dice)))) continue;
     const dice = f.id === 'importante' && /(?:aclar|distingu|precis|señal|destac|mencion|record|resalt|subray|entend|tener)\p{L}*$/iu.test(m[0][0]) ? 'sobra. Empieza por lo que sigue.' : f.dice[0].toLowerCase() + f.dice.slice(1);
@@ -589,19 +619,31 @@ const seEnlaza = (n, todo) => !MEDIO_N.test(n) && !MEDIO_RD.test(n) && !NO_ES_FU
 const mismaCasa = (n, x) => { const d = x.d.split('.').slice(0, -1).join('').replace(/-/g, ''), w = norm(n).split(' ').filter(p => p.length > 2 && !/^(?:del|los|las|para|general|nacional)$/.test(p)), s = norm(n).split(' ').filter(p => !/^(?:de|del|la|el|los|las|y|en|para)$/.test(p)).map(p => p[0]).join('');
   return w.some(p => p.length > 3 && d.includes(p)) || (s.length > 1 && (d === s || d.startsWith(s + 'gob') || d.endsWith(s))) || n.split(/\s+/).some(p => mayus(p) && p.length > 1 && d.includes(norm(p))) || norm(x.t).includes(norm(n)); };
 
+// Promesas del título («qué hacer», «cuánto cuesta», «dónde») que ningún subtítulo parece contestar. Es un aviso, no una certeza.
+function promesas(titulo, bl) {
+  const hs = bl.filter(([k]) => k === 'h').map(([, t]) => t), i = titulo.indexOf(':'), cab = raiz4(i < 0 ? '' : titulo.slice(0, i)), s5 = t => new Set([...raiz4(t)].map(x => x.slice(0, 5)));
+  if (hs.length < 2) return [];
+  const q = `(?:a |de |por |con |en |hasta |desde )?(?:qué|quién(?:es)?|cuál(?:es)?|cuánt[oa]s?|cuándo|cómo|dónde)${B}`;
+  return (i < 0 ? titulo : titulo.slice(i + 1)).split(re(`,\\s+|\\s+y\\s+(?=(?:si\\s|${q}))|(?=¿)`)).map(x => x.replace(/^[ ,¿?.]+|[ ,¿?.]+$/g, '')).filter(p => {
+    const f = PROMESAS.find(([x]) => hay(`^${x}${B}`, p, 'i')); if (!f) return false;
+    if (f[0] === 'qué hacer') { const L = hs.filter(t => hay(f[1], t, 'i')); return !L.length || (hay(`${B}antes${B}`, p, 'i') && !L.some(t => hay(`${B}antes${B}|prepar|prev|evit|cómo`, t, 'i'))); }
+    const w = [...raiz4(p)].filter(x => !cab.has(x) && !/^(?:cuando|cuanto|donde|quien|estan|puede)/.test(x)).map(x => x.slice(0, 5));
+    return w.length > 0 && !hs.some(t => hay(f[1], t, 'i') || w.some(x => s5(t).has(x))) && !(w.length > 1 && bl.some(([k, t]) => k !== 'h' && w.every(x => s5(t).has(x))));
+  });
+}
 // ---------- Todo junto: lo que falta para llegar al 100 %. ----------
 const PARTES = {titulo: ['Título', 15], datos: ['Datos', 25], fuentes: ['Fuentes', 15], enlaces: ['Enlaces', 15], redaccion: ['Redacción', 20], respuestas: ['Tus respuestas', 10]};
 const PARTE_DE = {vacio: 'datos', sincifra: 'datos', sinfuente: 'fuentes', pocas: 'fuentes', sinenlace: 'enlaces', cero: 'enlaces', interno: 'enlaces', aqui: 'enlaces', suelta: 'enlaces', privado: 'enlaces', medio: 'enlaces', utm: 'enlaces'};
 function analiza(titulo, h, hoy = new Date()) {
   const u = revisar(titulo, h), bl = bloques(h), todo = bl.map(([, t]) => t).join('\n'), vac = new Set(u.vacios); u.bloques = bl.length;
   u.redaccion = redaccion(titulo, h, u); u.hondo = hondo(titulo, h, u, hoy); u.texto = enTexto(titulo, h, u, u.hondo); u.enlaces = enlaces(h);
-  const buenos = u.enlaces.filter(x => x.tipo === 'fuente'), nota = (t, nivel, id, dice) => u.texto.push({t, nivel, id, dice});
+  const buenos = u.enlaces.filter(x => x.tipo === 'fuente'), nota = (t, nivel, id, dice, q) => u.texto.push({t, nivel, id, dice, ...(q && {q})});
   const trozos = h.split(/<\/(?:p|li|h[1-6]|tr|div)>/i).map(x => [limpio(x), enlaces(x).some(y => y.tipo === 'fuente')]);
   u.sinEnlace = u.fuentes.filter(n => seEnlaza(n, todo) && !buenos.some(x => mismaCasa(n, x)) && !trozos.some(([t, e]) => e && t.includes(n)));
-  for (const n of u.sinEnlace) { const b = bl.find(([k, t]) => (k === 'p' || k === 'li') && fuentes([['p', t]], '')[0].some(x => x === n || n.includes(x) || x.includes(n))); if (b) nota(b[1], 'ambar', 'sinenlace', `Citas «${n}» sin enlace. Enlaza el documento o la página donde lo dice.`); }
+  for (const n of u.sinEnlace) { const b = bl.find(([k, t]) => (k === 'p' || k === 'li') && fuentes([['p', t]], '')[0].some(x => x === n || n.includes(x) || x.includes(n))); if (b) nota(b[1], 'ambar', 'sinenlace', `Citas «${n}» sin enlace. Enlaza el documento o la página donde lo dice.`, n); }
   for (const [k, t] of bl) if (k === 'p' || k === 'li') {
     const L = u.enlaces.filter(x => /^(?:aqu[ií]|ac[aá]|(?:este|el) enlace|enlace|link|ver m[aá]s|clic aqu[ií]|haz clic(?: aqu[ií])?|m[aá]s informaci[oó]n)$/i.test(x.t) && t.includes(x.t)); if (L[0]) nota(t, 'ambar', 'aqui', `El enlace dice «${L[0].t}». Enlaza las palabras que dicen adónde lleva.`);
-    const m = t.match(/https?:\/\/\S{8,}/); if (m && !u.enlaces.some(x => x.t.includes(m[0].slice(0, 30)))) nota(t, 'ambar', 'suelta', `La dirección «${m[0].slice(0, 40)}…» está escrita, pero no enlazada. Ponla en las palabras que la nombran.`);
+    const m = t.match(/https?:\/\/\S{8,}/); if (m && !u.enlaces.some(x => x.t.includes(m[0].slice(0, 30)))) nota(t, 'ambar', 'suelta', `La dirección «${m[0].slice(0, 40)}…» está escrita, pero no enlazada. Cópiala, selecciona las palabras que la nombran y toca «Poner enlace». Después bórrala del texto.`);
   }
   for (const a of u.redaccion) if (['segundo', 'cierre'].includes(a.id) && a.texto && bl.some(([, t]) => t === a.texto) && !vac.has(a.texto)) nota(a.texto, 'ambar', a.id, a.dice);
   const orden = new Map(bl.map(([, t], i) => [t, i]).reverse()), ids = new Set(u.texto.map(x => x.id)); u.texto.sort((a, b) => orden.get(a.t) - orden.get(b.t) || (a.nivel === 'ambar') - (b.nivel === 'ambar'));
@@ -611,11 +653,12 @@ function analiza(titulo, h, hoy = new Date()) {
   // una página enlazada también es una fuente, aunque la frase no diga «según»
   const porEnlace = new Map(buenos.filter(x => !u.fuentes.some(n => mismaCasa(n, x))).map(x => [x.d, x.t])); u.nFuentes = u.fuentes.length + porEnlace.size;
   if (u.nFuentes < MIN_FUENTES) pon('pocas', 'rojo', u.nFuentes ? `Solo citas una fuente: ${u.fuentes[0] || [...porEnlace.keys()][0]}. Busca otra con nombre y pon qué dato da.` : 'No dices de dónde sale la información. Pon dos fuentes con nombre y qué dato da cada una.', {fijo: !u.nFuentes});
-  if (!buenos.length) pon('cero', 'rojo', u.enlaces.length ? 'No hay ningún enlace a una fuente. Enlaza la página o el documento de donde sale el dato principal.' : 'La nota no trae ningún enlace. Pon el de la fuente principal. Si tu documento los tenía, cópialo y pégalo otra vez, sin usar «pegar como texto».', {fijo: true});
+  if (!buenos.length) pon('cero', 'rojo', u.enlaces.length ? 'No hay ningún enlace a una fuente. Enlaza la página o el documento de donde sale el dato principal.' : 'La nota no trae ningún enlace. Selecciona en el texto el nombre de la fuente principal, toca «Poner enlace» y pega la dirección.', {fijo: true, q: u.sinEnlace[0] || u.fuentes[0]});
   const priv = u.enlaces.filter(x => x.tipo === 'privado'); if (priv.length) pon('privado', 'rojo', `«${priv[0].t}» lleva a un archivo guardado en ${priv[0].d}. El lector puede no tener permiso para verlo. Enlaza la página pública.`, {ver: priv.map(x => x.t)});
-  if (!u.enlaces.some(x => x.tipo === 'casa')) pon('interno', 'ambar', 'No hay enlace a otra nota de la revista. Agrega una sobre el mismo tema.');
+  if (!u.enlaces.some(x => x.tipo === 'casa')) pon('interno', 'ambar', 'No hay enlace a otra nota de la revista. Selecciona unas palabras que hablen de ese tema, toca «Poner enlace» y pega la dirección de la otra nota.');
   if (u.prosa && !u.cifras.length) pon('sincifra', 'rojo', 'La nota no trae ninguna cifra. Pon al menos una.');
   for (const [e, , m] of u.titulo) if (e === 'ROJO' && !u.texto.some(x => x.id === 't' + m)) pon('t' + m, 'rojo', m + ' Dilo en el primer párrafo.', {parte: 'titulo'});
+  for (const q of promesas(titulo, bl)) pon('promesa', 'rojo', `El título promete «${q}» y no encontré un subtítulo sobre eso. Escribe esa sección o cambia el título. Si ya está contestado, toca «Está bien así».`, {parte: 'titulo', ver: [q]});
   const yaVa = a => ids.has(a.id) || a.id === 'repite' || FRASES.some(f => f.id === a.id) || (a.ver?.length && a.ver.every(q => [...vac].some(t => t.includes(q)))) || (a.id === 'arranque' && vac.has(u.entrada)) || (a.texto && vac.has(a.texto));
   for (const a of u.hondo) if (['error', 'estilo'].includes(a.grupo) && !yaVa(a)) pon(a.id, a.grupo === 'error' ? 'rojo' : 'ambar', a.dice, {ver: a.ver, error: a.grupo === 'error', nombre: a.nombre});
   for (const a of u.redaccion) if (!yaVa(a)) pon(a.id, 'ambar', a.dice, {ver: a.texto ? [a.texto] : [], nombre: a.nombre, red: a});
@@ -625,7 +668,7 @@ function analiza(titulo, h, hoy = new Date()) {
 // «fijo» no se puede dar por bueno: una nota sin ninguna fuente o sin ningún enlace a una fuente nunca llega a 100.
 function porcentaje(u, bien = () => false, resp = {}) {
   const quedan = [...u.texto, ...u.panel].filter(x => x.fijo || !bien(x.k)), de = p => quedan.filter(x => x.parte === p), n = id => quedan.filter(x => x.id === id).length, {no = 0, faltan = 0} = resp.titulo || {}, v = {};
-  v.titulo = 15 - 8 * (de('titulo').length + no) - 4 * faltan;
+  v.titulo = 15 - 8 * (de('titulo').length - n('promesa') + no) - 4 * (faltan + n('promesa'));
   v.datos = u.prosa ? 25 * (1 - n('vacio') / (.6 * u.prosa)) - 5 * n('sincifra') : 0;
   v.fuentes = (n('pocas') ? (u.nFuentes ? 7 : 0) : 15) - 2 * n('sinfuente');
   v.enlaces = n('cero') ? 0 : 15 - Math.min(9, 3 * n('sinenlace')) - 3 * n('interno') - 5 * (n('medio') + n('privado') + n('utm')) - n('aqui') - n('suelta');
@@ -691,17 +734,36 @@ const escapa = s => s.replace(/[&<>]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '
 const desdeTexto = s => limpiar((/<\/(p|h[1-6]|strong|a|li)>|<!-- wp:/i.test(s) ? s : escapa(s)).replace(/\r?\n/g, '<br>'));
 const enPlano = raiz => [...raiz.querySelectorAll('p,li,h2,h3,h4,tr')].map(x => (x.localName === 'li' ? '- ' : '') + (x.localName === 'tr' ? [...x.cells].map(c => c.textContent).join(' | ') : x.textContent.replace(/\s+/g, ' ').trim())).filter(Boolean).join('\n\n');
 const estaVacio = () => !E.textContent.trim();
+const SUELTO = /\[([^\[\]\n]{1,200})\]\((https?:\/\/[^\s()<>"]+(?:\([^\s()<>"]*\)[^\s()<>"]*)*)\)/;      // [palabras](dirección): así llegan los enlaces cuando se copian como texto
+const textos = (raiz, sirve) => { const w = document.createTreeWalker(raiz, NodeFilter.SHOW_TEXT), r = []; while (w.nextNode()) if (!w.currentNode.parentElement.closest('a') && sirve(w.currentNode.data)) r.push(w.currentNode); return r; };
+const ata = (n, i, largo, url, palabras) => { const m = n.splitText(i), resto = m.splitText(largo), a = document.createElement('a'); a.href = R.directo(url); a.textContent = palabras; m.replaceWith(a); return [a, resto]; };
+function arma(raiz) { for (const x of textos(raiz, t => SUELTO.test(t))) { let n = x, m; while ((m = SUELTO.exec(n.data))) n = ata(n, m.index, m[0].length, m[2], m[1])[1]; } return raiz; }
+// Al pasar a texto plano se pierden los enlaces: se ponen otra vez sobre las mismas palabras. Si se repiten, en las que quedan más cerca de donde estaban.
+function repone(raiz, antes) {
+  const largo = t => t.replace(/\s/g, '').length;
+  for (const a of antes.querySelectorAll('a')) {
+    const t = a.textContent.replace(/\s+/g, ' ').trim(), g = document.createRange(); if (!t) continue;
+    g.setStart(antes, 0); g.setEndBefore(a); const estaba = largo(g.toString()), w = document.createTreeWalker(raiz, NodeFilter.SHOW_TEXT); let va = 0, mejor = null;
+    while (w.nextNode()) { const n = w.currentNode; if (!n.parentElement.closest('a')) for (let i = n.data.indexOf(t); i >= 0; i = n.data.indexOf(t, i + 1)) { const d = Math.abs(va + largo(n.data.slice(0, i)) - estaba); if (!mejor || d < mejor.d) mejor = {n, i, d}; } va += largo(n.data); }
+    if (mejor) ata(mejor.n, mejor.i, t.length, a.href, t);
+  }
+  return raiz;
+}
 
 E.addEventListener('paste', e => {
   e.preventDefault();
-  const h = e.clipboardData.getData('text/html'), s = e.clipboardData.getData('text/plain'), codigo = /<!-- wp:|<\/p>/i.test(s);
+  const h = e.clipboardData.getData('text/html'), s = e.clipboardData.getData('text/plain'), codigo = /<!-- wp:|<\/(?:p|a|strong|h[2-6])>/i.test(s);
+  const x = elegido(); if (x && !x.cursor && direccion(s) && /^\s*https?:\S+\s*$/i.test(s)) { enlaza(x.g, direccion(s)); return; }     // una dirección pegada sobre unas palabras: las enlaza
   let r = h && !codigo ? limpiar(h) : desdeTexto(s);
   // Si el formato pegó los párrafos entre sí, manda el texto plano, que sí trae los saltos de línea.
-  if (h && s.split(/\n/).filter(x => x.trim()).length >= 2 * r.querySelectorAll('p,li,h2,h3,h4,tr').length) r = desdeTexto(s);
-  if (!r.childNodes.length) return;
+  if (h && !codigo && s.split(/\n/).filter(x => x.trim()).length >= 2 * r.querySelectorAll('p,li,h2,h3,h4,td,th').length) r = repone(desdeTexto(s), r);
+  arma(r); if (!r.childNodes.length) return;
   if (estaVacio() || getSelection().toString().trim().length > .8 * E.textContent.trim().length) olvida();
-  if (estaVacio()) { E.replaceChildren(...r.childNodes); cambio(); }
-  else if (r.childNodes.length === 1 && r.firstChild.localName === 'p') document.execCommand('insertText', false, r.textContent);
+  if (estaVacio()) {
+    E.replaceChildren(...r.childNodes); cambio(); const n = E.querySelectorAll('a').length;
+    $('aviso').textContent = n ? `Pegaste la nota con ${plural(n, 'enlace', 'enlaces')}.` : 'La nota llegó sin enlaces. Para poner uno, selecciona las palabras en el texto y toca «Poner enlace».';
+  }
+  else if (r.childNodes.length === 1 && r.firstChild.localName === 'p') r.querySelector('a,strong,em') ? document.execCommand('insertHTML', false, r.firstChild.innerHTML) : document.execCommand('insertText', false, r.textContent);
   else document.execCommand('insertHTML', false, r.innerHTML);
 });
 E.addEventListener('drop', e => e.preventDefault());
@@ -726,13 +788,73 @@ $('valor').addEventListener('input', () => { tocado = true; if (ultimo) total();
 const linea = (texto, clase = '') => { const p = document.createElement('p'); p.className = clase; p.textContent = texto; return p; };
 const clave = p => p + '\n' + ultimo.entrada;       // si cambia el primer párrafo, la respuesta se pide otra vez
 
+// ---------- Poner, abrir, cambiar y quitar enlaces dentro del texto ----------
+const EN = $('enlazar'), URL_ = $('en-url'); let puesto = null, callado = null, abajo = false;      // callado: la selección que hizo la página, para no ofrecerle un enlace
+function direccion(v) {      // devuelve la dirección lista para enlazar, o nada si no sirve
+  v = v.trim(); if (!/^[a-z][a-z\d+.-]*:/i.test(v)) v = 'https://' + v;
+  try { const u = new URL(v); return /^https?:$/.test(u.protocol) && /\.[a-z]{2,}$/i.test(u.hostname) && !/\s/.test(v) ? R.directo(v) : ''; } catch { return ''; }
+}
+const elemento = n => n.nodeType === 1 ? n : n.parentElement, igual = (a, b) => a.compareBoundaryPoints(Range.START_TO_START, b) === 0 && a.compareBoundaryPoints(Range.END_TO_END, b) === 0;
+const enlaceEn = n => { const a = elemento(n).closest('a'); return a && E.contains(a) ? a : null; };
+// Lo que está seleccionado en un solo párrafo. Con el cursor dentro de un enlace, el enlace completo.
+function elegido() {
+  const s = getSelection(); if (!s.rangeCount || !E.contains(s.anchorNode) || !E.contains(s.focusNode)) return null;
+  const g = s.getRangeAt(0).cloneRange(), a = enlaceEn(g.commonAncestorContainer), de = n => elemento(n).closest('p,li,h2,h3,h4,td,th');
+  if (a) { g.selectNodeContents(a); return {g, a, cursor: s.isCollapsed}; }
+  const t = s.toString(); if (!t.trim() || t.length > 200 || !de(g.startContainer) || de(g.startContainer) !== de(g.endContainer)) return null;
+  // sin los espacios de los lados, que se cuelan al seleccionar con doble clic
+  if (g.startContainer.nodeType === 3) g.setStart(g.startContainer, g.startOffset + (g.startContainer.data.slice(g.startOffset).match(/^\s+/)?.[0].length || 0));
+  if (g.endContainer.nodeType === 3) g.setEnd(g.endContainer, g.endOffset - (g.endContainer.data.slice(0, g.endOffset).match(/\s+$/)?.[0].length || 0));
+  return g.collapsed ? null : {g, a: null};
+}
+function ubica() {
+  if (EN.hidden || !puesto) return;
+  const b = $('lienzo').getBoundingClientRect(), L = puesto.g.getClientRects(), r = L[L.length - 1] || puesto.g.getBoundingClientRect();
+  EN.style.left = Math.max(0, Math.min(r.left - b.left, b.width - EN.offsetWidth)) + 'px'; EN.style.top = r.bottom - b.top + 8 + 'px';
+}
+function cierra() { EN.hidden = true; puesto = null; window.CSS?.highlights?.delete('enlace'); }
+function muestra(modo, x) {
+  puesto = x; EN.hidden = false; $('en-abrir').hidden = modo !== 'boton'; $('en-ver').hidden = modo !== 'ver'; $('en-campo').hidden = modo !== 'campo'; $('en-mal').hidden = true;
+  if (x.a) { $('en-ir').href = x.a.href; let d = x.a.href; try { d = new URL(d).hostname.replace(/^www\./, ''); } catch {} $('en-ir').textContent = 'Abrir ' + d; }
+  if (modo === 'campo') { if (window.Highlight && CSS.highlights) CSS.highlights.set('enlace', new Highlight(x.g)); $('en-que').textContent = `Dirección para «${x.g.toString().trim().slice(0, 60)}»`; URL_.value = x.a ? x.a.href : ''; }
+  ubica(); if (modo === 'campo') { URL_.focus({preventScroll: true}); URL_.select(); EN.scrollIntoView({block: 'nearest'}); }
+}
+function selecciona(g) { E.focus({preventScroll: true}); const s = getSelection(); s.removeAllRanges(); s.addRange(g); return s; }
+function enlaza(g, url) {
+  const s = selecciona(g); document.execCommand('createLink', false, url); s.collapseToEnd(); callado = s.getRangeAt(0).cloneRange(); cierra(); if (revisada) { clearTimeout(reloj); pinta(); }
+  $('aviso').textContent = 'Enlace puesto.' + (revisada ? ' Al terminar, toca «Copiar texto corregido» y pégalo en WordPress: el enlace solo está aquí.' : '');
+}
+// Abre la casilla para enlazar un trozo del texto; si ya tiene enlace, para cambiarlo.
+function abre(g) { elemento(g.startContainer).scrollIntoView({block: 'center'}); const a = enlaceEn(g.startContainer), r = g.cloneRange(); if (a) r.selectNodeContents(a); muestra('campo', {g: r, a}); }
+function mira() {
+  if (abajo || EN.contains(document.activeElement)) return;
+  const x = elegido(), s = getSelection(); if (callado && !(s.rangeCount && igual(callado, s.getRangeAt(0)))) callado = null;
+  if (!x || callado) cierra(); else muestra(x.a ? 'ver' : 'boton', x);
+}
+document.addEventListener('selectionchange', mira);
+E.addEventListener('pointerdown', () => { abajo = true; });
+for (const ev of ['pointerup', 'pointercancel']) addEventListener(ev, () => { if (abajo) { abajo = false; setTimeout(mira); } });
+EN.addEventListener('mousedown', e => { if (e.target !== URL_) e.preventDefault(); });      // que tocar un botón no borre la selección
+$('en-abrir').onclick = $('en-cambiar').onclick = () => puesto && muestra('campo', puesto);
+$('en-quitar').onclick = () => { if (!puesto) return; const s = selecciona(puesto.g); document.execCommand('unlink'); s.collapseToEnd(); cierra(); if (revisada) { clearTimeout(reloj); pinta(); } };
+const deja = () => { const g = puesto?.g; cierra(); if (g) selecciona(g).collapseToEnd(); };
+$('en-no').onclick = deja;
+EN.addEventListener('keydown', e => { if (e.key === 'Escape') { e.preventDefault(); deja(); } });
+EN.addEventListener('submit', e => {
+  e.preventDefault(); if (!puesto || $('en-campo').hidden) return; const u = direccion(URL_.value);
+  if (!u) { $('en-mal').hidden = false; URL_.focus(); return; }
+  enlaza(puesto.g, u);
+});
+E.addEventListener('keydown', e => { if ((e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'k') { const x = elegido(); if (x) { e.preventDefault(); muestra('campo', x); } } });
+function botonEnlace(g, clase, dice) { const b = document.createElement('button'); b.type = 'button'; b.className = clase; b.textContent = 'Poner enlace'; b.setAttribute('aria-label', dice); b.onclick = () => abre(g); return b; }
+
 // Lleva a un lugar del texto y lo deja seleccionado. Si hay varios, cada toque pasa al que sigue después del cursor.
 function lleva(sitios) {
   const rango = x => { if (x instanceof Range) return x.cloneRange(); const g = document.createRange(); g.selectNodeContents(x); g.collapse(false); return g; };
   const sel = getSelection(), aqui = sel.rangeCount && E.contains(sel.anchorNode) ? sel.getRangeAt(0) : null;
   const x = (aqui && sitios.find(y => rango(y).compareBoundaryPoints(Range.START_TO_START, aqui) > 0)) || sitios[0], g = rango(x);
   (x instanceof Range ? x.startContainer.parentElement : x).scrollIntoView({block: 'center'});
-  E.focus({preventScroll: true}); const s = getSelection(); s.removeAllRanges(); s.addRange(g);
+  const s = selecciona(g); callado = enlaceEn(g.commonAncestorContainer) ? null : s.getRangeAt(0).cloneRange();
 }
 // Rangos del texto donde salta una regla, aunque la frase cruce negrillas o enlaces.
 function rangos(f) {
@@ -800,7 +922,7 @@ function coloca() {
   cajas.forEach((c, i) => { const h = altos[i] + 8 + 'px'; if (c.p.style.paddingBottom !== h) c.p.style.paddingBottom = h; });
   for (const c of cajas) { const r = c.p.getBoundingClientRect(); c.caja.style.top = r.bottom - base.top - c.caja.offsetHeight + 'px'; }
 }
-new ResizeObserver(coloca).observe(E); document.fonts?.ready.then(coloca);
+new ResizeObserver(() => { coloca(); ubica(); }).observe(E); document.fonts?.ready.then(coloca);
 
 function pinta() {
   if (estaVacio() || !T.value.trim()) return;
@@ -814,10 +936,10 @@ function pinta() {
     p.classList.toggle('falta', rojo); p.classList.toggle('mejora', !rojo && L.length > 0); if (!p.classList.length) p.removeAttribute('class'); if (!p.getAttribute('style')) p.removeAttribute('style');
     if (!L.length) continue;
     const caja = document.createElement('div'); caja.className = 'caja-aviso';
-    for (const x of L) { puestos.add(x.k); const d = document.createElement('p'); d.className = x.nivel; d.append(x.dice + ' ', acepta(x.k, x.dice, tx.slice(0, 80))); caja.append(d); }
+    for (const x of L) { puestos.add(x.k); const d = document.createElement('p'); d.className = x.nivel; d.append(x.dice + ' '); const g = x.q && halla([x.q]).find(g => g instanceof Range && p.contains(g.startContainer)); if (g) d.append(botonEnlace(g, 'bien', `Poner enlace a «${x.q}»`)); d.append(acepta(x.k, x.dice, tx.slice(0, 80))); caja.append(d); }
     $('notas').append(caja); cajas.push({p, caja});
   }
-  coloca();
+  coloca(); ubica();
   u.sueltos = [...u.panel.filter(x => !bien(x.k)), ...quedan.filter(x => !puestos.has(x.k)).map(x => ({...x, ver: [x.t]}))]; u.avisos = puestos.size;
   $('rot-texto').textContent = u.avisos ? `Texto de la nota: ${plural(u.avisos, 'aviso', 'avisos')}` : 'Texto de la nota'; $('leyenda').hidden = !u.avisos;
   // en amarillo, las palabras de cada aviso que sigue abierto
@@ -830,7 +952,7 @@ function pinta() {
   for (const a of u.hondo) if (['error', 'estilo'].includes(a.grupo) && !['sec', 'repite'].includes(a.id)) marcas.push(...halla(a.ver).filter(g => g instanceof Range && abierto(a.id, g)));
   if (window.Highlight && CSS.highlights) CSS.highlights.set('redaccion', new Highlight(...marcas));
   for (const x of u.sueltos) x.sitios = x.red ? x.red.sitios : halla(x.ver);
-  const item = x => { const li = punto(x.dice, '', x.sitios); if (!x.fijo) li.append(acepta(x.k, x.dice, '')); return li; };
+  const item = x => { const li = punto(x.dice, '', x.sitios); if (!x.fijo) li.append(acepta(x.k, x.dice, '')); const g = x.q && halla([x.q]).find(g => g instanceof Range); if (g) li.append(botonEnlace(g, 'ver', `Poner enlace a «${x.q}»`)); return li; };
   u.items = u.sueltos.filter(x => x.nivel === 'rojo').map(item);
   const menos = u.sueltos.filter(x => x.nivel !== 'rojo'); $('estilo').replaceChildren(...menos.map(item)); $('caja-estilo').hidden = !menos.length;
   const lec = u.hondo.find(a => a.grupo === 'lector'); $('caja-lector').hidden = !lec;
